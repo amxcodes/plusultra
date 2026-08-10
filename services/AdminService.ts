@@ -372,5 +372,21 @@ export const AdminService = {
 
         if (error) throw error;
         return (data || []) as AdminAnalyticsEvent[];
+    },
+
+    async exportAnalyticsEvents(options?: {
+        limit?: number;
+        category?: string | null;
+        search?: string | null;
+    }) {
+        const { data, error } = await supabase
+            .rpc('admin_export_analytics_events', {
+                p_limit: options?.limit ?? 10000,
+                p_category: options?.category ?? null,
+                p_search: options?.search ?? null
+            });
+
+        if (error) throw error;
+        return (data || []) as AdminAnalyticsEvent[];
     }
 };

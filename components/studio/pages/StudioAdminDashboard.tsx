@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Database,
+  Download,
   Film,
   Globe,
   Heart,
@@ -189,6 +190,7 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
   const [viewSessions, setViewSessions] = useState<AdminViewSession[]>([]);
   const [analyticsSummary, setAnalyticsSummary] = useState<AdminAnalyticsSummary | null>(null);
   const [analyticsEvents, setAnalyticsEvents] = useState<AdminAnalyticsEvent[]>([]);
+  const [analyticsExporting, setAnalyticsExporting] = useState(false);
   const [presenceUsers, setPresenceUsers] = useState<AdminPresenceUser[]>([]);
   const [healthChecks, setHealthChecks] = useState<HealthStatus[]>([]);
   const [inspectedUser, setInspectedUser] = useState<Profile | null>(null);
@@ -308,6 +310,28 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
     ]);
     setAnalyticsSummary(summary);
     setAnalyticsEvents(events);
+  };
+
+  const exportAnalytics = async () => {
+    setAnalyticsExporting(true);
+    try {
+      const eventCategory = analyticsCategory === 'all' ? null : analyticsCategory;
+      const events = await SocialService.exportAnalyticsEvents({
+        limit: 10000,
+        category: eventCategory,
+        search: analyticsSearch.trim() || null
+      });
+      downloadAnalyticsCsv(events, {
+        category: analyticsCategory,
+        search: analyticsSearch
+      });
+      success(`Exported ${events.length} analytics events`);
+    } catch (exportError: any) {
+      console.error(exportError);
+      error(exportError?.message || 'Failed to export analytics');
+    } finally {
+      setAnalyticsExporting(false);
+    }
   };
 
   useEffect(() => {
@@ -779,10 +803,12 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
                 category={analyticsCategory}
                 onSearch={setAnalyticsSearch}
                 onCategory={setAnalyticsCategory}
+                exporting={analyticsExporting}
                 onRefresh={() => refreshAnalytics().catch((e) => {
                   console.error(e);
                   error('Failed to load analytics events');
                 })}
+                onExport={exportAnalytics}
               />
             </StudioTabsContent>
 
@@ -1446,15 +1472,76 @@ const payloadSummary = (event: AdminAnalyticsEvent) => {
   );
 };
 
+const csvCell = (value: unknown) => {
+  if (value === null || value === undefined) return '';
+  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return `"${text.replace(/"/g, '""')}"`;
+};
+
+const downloadAnalyticsCsv = (
+  events: AdminAnalyticsEvent[],
+  filters: { category: string; search: string }
+) => {
+  const headers = [
+    'occurred_at',
+    'event_name',
+    'event_category',
+    'username',
+    'user_id',
+    'tmdb_id',
+    'media_type',
+    'season',
+    'episode',
+    'provider_id',
+    'page_path',
+    'session_id',
+    'attempt_id',
+    'payload',
+    'client_context'
+  ];
+  const rows = events.map((event) => [
+    event.occurred_at,
+    event.event_name,
+    event.event_category,
+    event.username,
+    event.user_id,
+    event.tmdb_id,
+    event.media_type,
+    event.season,
+    event.episode,
+    event.provider_id,
+    event.page_path,
+    event.session_id,
+    event.attempt_id,
+    event.payload,
+    event.client_context
+  ]);
+  const csv = [headers.map(csvCell).join(','), ...rows.map((row) => row.map(csvCell).join(','))].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const date = new Date().toISOString().slice(0, 10);
+  const category = filters.category === 'all' ? 'all' : filters.category;
+  const search = filters.search.trim() ? '-filtered' : '';
+  link.href = url;
+  link.download = `plus-ultra-analytics-${category}${search}-${date}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
 const AnalyticsPanel: React.FC<{
   summary: AdminAnalyticsSummary | null;
   events: AdminAnalyticsEvent[];
   search: string;
   category: string;
+  exporting: boolean;
   onSearch: (value: string) => void;
   onCategory: (value: string) => void;
   onRefresh: () => void;
-}> = ({ summary, events, search, category, onSearch, onCategory, onRefresh }) => (
+  onExport: () => void;
+}> = ({ summary, events, search, category, exporting, onSearch, onCategory, onRefresh, onExport }) => (
   <StudioSurface glass elevated className="overflow-hidden">
     <SectionHeader eyebrow="Buffered event stream" title="Analytics">
       <form
@@ -1473,6 +1560,10 @@ const AnalyticsPanel: React.FC<{
         <StudioButton size="sm" variant="ghost" type="submit">
           <RefreshCw size={15} />
           Refresh
+        </StudioButton>
+        <StudioButton size="sm" variant="primary" type="button" onClick={onExport} disabled={exporting}>
+          {exporting ? <Loader2 className="animate-spin" size={15} /> : <Download size={15} />}
+          Export full CSV
         </StudioButton>
       </form>
     </SectionHeader>
