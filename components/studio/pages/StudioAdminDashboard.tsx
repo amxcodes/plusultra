@@ -316,16 +316,18 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
     setAnalyticsExporting(true);
     try {
       const eventCategory = analyticsCategory === 'all' ? null : analyticsCategory;
-      const events = await SocialService.exportAnalyticsEvents({
+      const exportResult = await SocialService.exportAnalyticsEvents({
         limit: 10000,
         category: eventCategory,
         search: analyticsSearch.trim() || null
       });
-      downloadAnalyticsCsv(events, {
+      downloadAnalyticsCsv(exportResult.events, {
         category: analyticsCategory,
         search: analyticsSearch
       });
-      success(`Exported ${events.length} analytics events`);
+      success(exportResult.limited
+        ? `Exported ${exportResult.events.length} visible events. Apply the export RPC migration for the full dataset.`
+        : `Exported ${exportResult.events.length} analytics events`);
     } catch (exportError: any) {
       console.error(exportError);
       error(exportError?.message || 'Failed to export analytics');
