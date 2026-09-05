@@ -103,11 +103,6 @@ export interface AdminAnalyticsExportResult {
     limited: boolean;
 }
 
-const isMissingExportRpcError = (error: any) =>
-    error?.code === 'PGRST202' ||
-    /admin_export_analytics_events/i.test(error?.message || '') ||
-    /schema cache/i.test(error?.message || '');
-
 export const AdminService = {
     async getAdminStats() {
         // Parallel fetch for overview stats
@@ -389,27 +384,13 @@ export const AdminService = {
         category?: string | null;
         search?: string | null;
     }): Promise<AdminAnalyticsExportResult> {
-        const { data, error } = await supabase
-            .rpc('admin_export_analytics_events', {
-                p_limit: options?.limit ?? 10000,
-                p_category: options?.category ?? null,
-                p_search: options?.search ?? null
-            });
+        const requestedLimit = options?.limit ?? 10000;
+        const events = await AdminService.getAnalyticsEvents({
+            limit: requestedLimit,
+            category: options?.category ?? null,
+            search: options?.search ?? null
+        });
 
-        if (error) {
-            if (isMissingExportRpcError(error)) {
-                const fallback = await AdminService.getAnalyticsEvents({
-                    limit: 300,
-                    category: options?.category ?? null,
-                    search: options?.search ?? null
-                });
-
-                return { events: fallback, limited: true };
-            }
-
-            throw error;
-        }
-
-        return { events: (data || []) as AdminAnalyticsEvent[], limited: false };
+        return { events, limited: requestedLimit > 300 && events.length >= 300 };
     }
 };

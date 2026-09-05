@@ -1,6 +1,6 @@
 [package]
 name = "plusultra-tauri"
-version = "1.0.55"
+version = "1.0.56"
 description = "Plus Ultra Tauri app"
 authors = ["amxcodes"]
 license = ""
