@@ -18,15 +18,12 @@ jobs:
           - name: windows-x64
             platform: windows-latest
             args: ''
-            appleSigningIdentity: ''
           - name: macos-apple-silicon
             platform: macos-latest
             args: '--target aarch64-apple-darwin'
-            appleSigningIdentity: '-'
           - name: macos-intel
             platform: macos-15-intel
             args: '--target x86_64-apple-darwin'
-            appleSigningIdentity: '-'
 
     runs-on: ${{ matrix.platform }}
     name: Release ${{ matrix.name }}
@@ -65,13 +62,41 @@ jobs:
       - name: Validate Tauri shell
         run: npm run tauri:validate
 
+      # A macOS release must be Developer ID signed and notarized. Failing here
+      # prevents an ad-hoc-signed build from being published accidentally.
+      - name: Verify macOS release signing configuration
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=()
+          for name in APPLE_SIGNING_IDENTITY APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              missing+=("$name")
+            fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Missing required macOS release secrets: ${missing[*]}"
+            exit 1
+          fi
+
       - name: Publish Tauri release
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ matrix.appleSigningIdentity }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           VITE_TMDB_API_KEY: ${{ secrets.VITE_TMDB_API_KEY }}
           VITE_TASTEDIVE_API_KEY: ${{ secrets.VITE_TASTEDIVE_API_KEY }}
           VITE_OMDB_API_KEY: ${{ secrets.VITE_OMDB_API_KEY }}

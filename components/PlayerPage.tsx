@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UnifiedPlayer } from './UnifiedPlayer';
 import { ChevronLeft } from 'lucide-react';
 import { Movie } from '../types';
@@ -15,6 +15,22 @@ interface PlayerPageProps {
 }
 
 export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, season = 1, episode = 1, onBack, onPlayEpisode, offlinePlaybackUrl = null }) => {
+    const [isExiting, setIsExiting] = useState(false);
+    const exitTimerRef = useRef<number | null>(null);
+
+    useEffect(() => () => {
+        if (exitTimerRef.current !== null) {
+            window.clearTimeout(exitTimerRef.current);
+        }
+    }, []);
+
+    const handleExit = () => {
+        if (isExiting) return;
+        setIsExiting(true);
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        exitTimerRef.current = window.setTimeout(onBack, reduceMotion ? 0 : 180);
+    };
+
     const getOfflineStorageKey = (targetUrl: string) => {
         try {
             const pathname = new URL(targetUrl).pathname;
@@ -30,11 +46,15 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, season = 1, episo
         : 'Offline playback saved on this device';
 
     return (
-        <div className="fixed inset-0 z-[100] bg-black animate-in fade-in duration-500">
+        <div
+            className={`fixed inset-0 z-[100] bg-black transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${isExiting ? 'pointer-events-none translate-y-1 opacity-0 duration-[180ms] ease-in' : 'translate-y-0 opacity-100'}`}
+            aria-busy={isExiting}
+        >
             {/* Back Button */}
             <button
-                onClick={onBack}
-                className="absolute left-1/2 top-0 z-[120] flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-b-2xl border border-t-0 border-white/10 bg-black/54 px-3 text-xs font-semibold text-white/78 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-colors hover:bg-white/10 hover:text-white"
+                onClick={handleExit}
+                disabled={isExiting}
+                className="absolute left-1/2 top-0 z-[120] flex h-10 -translate-x-1/2 items-center gap-1.5 rounded-b-2xl border border-t-0 border-white/10 bg-black/54 px-3 text-xs font-semibold text-white/78 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 disabled:cursor-wait"
                 aria-label="Exit player"
             >
                 <ChevronLeft size={15} />

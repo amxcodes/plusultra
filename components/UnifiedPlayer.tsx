@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useWatchHistory } from './useWatchHistory';
-import { Settings, Check, Download, ExternalLink, ThumbsUp, X, SkipForward, Maximize2, PictureInPicture2 } from 'lucide-react';
+import { Settings, Check, Download, ExternalLink, ThumbsUp, X, SkipForward, Maximize2, PictureInPicture2, ListVideo, ChevronDown } from 'lucide-react';
 import { CommunityService, RequestReply } from '../lib/community';
 import { TmdbService } from '../services/tmdb';
 import { StatsService } from '../services/stats';
@@ -31,6 +31,9 @@ interface UnifiedPlayerProps {
     year?: number;
     genre?: string[];
 }
+
+type SeasonOption = NonNullable<import('../types').Movie['seasons']>[number];
+type EpisodeOption = { episode_number: number; name: string };
 
 export type { Provider } from '../lib/playerProviders';
 export const PROVIDERS = PLAYER_PROVIDER_DEFAULTS;
@@ -170,6 +173,17 @@ export const UnifiedPlayer: React.FC<UnifiedPlayerProps> = ({
     const [genres, setGenres] = useState<string[]>([]);
     const [nextEpisodeTarget, setNextEpisodeTarget] = useState<{ season: number; episode: number } | null>(null);
     const [isResolvingNextEpisode, setIsResolvingNextEpisode] = useState(false);
+    const [isEpisodePickerOpen, setIsEpisodePickerOpen] = useState(false);
+    const [availableSeasons, setAvailableSeasons] = useState<SeasonOption[]>([]);
+    const [isLoadingSeasons, setIsLoadingSeasons] = useState(false);
+    const [episodeChoices, setEpisodeChoices] = useState<EpisodeOption[]>([]);
+    const [isLoadingEpisodeChoices, setIsLoadingEpisodeChoices] = useState(false);
+    const [episodePickerError, setEpisodePickerError] = useState<string | null>(null);
+    const [episodeListRequestId, setEpisodeListRequestId] = useState(0);
+    const [selectedSeason, setSelectedSeason] = useState(season);
+    const [selectedEpisode, setSelectedEpisode] = useState(String(episode));
+    const episodePickerRef = useRef<HTMLDivElement>(null);
+    const episodePickerButtonRef = useRef<HTMLButtonElement>(null);
     const sessionIdRef = useRef<string>('');
     const providerAttemptIdRef = useRef<string>('');
     const providerAttemptStartedAtRef = useRef<number>(0);
@@ -232,6 +246,93 @@ export const UnifiedPlayer: React.FC<UnifiedPlayerProps> = ({
     const [currentMovieBackdrop, setCurrentMovieBackdrop] = useState<string>(backdropUrl || '');
 
     useEffect(() => subscribeToUiPreferences(setUiPreferences), []);
+
+    useEffect(() => {
+        setSelectedSeason(season);
+        setSelectedEpisode(String(episode));
+    }, [tmdbId, season, episode]);
+
+    useEffect(() => {
+        if (mediaType !== 'tv') {
+            setAvailableSeasons([]);
+            return;
+        }
+
+        let cancelled = false;
+        setIsLoadingSeasons(true);
+
+        TmdbService.getDetails(tmdbId, 'tv')
+            .then(details => {
+                if (cancelled) return;
+                setAvailableSeasons((details.seasons || []).filter(item => item.episode_count > 0));
+            })
+            .catch(() => {
+                if (!cancelled) setAvailableSeasons([]);
+            })
+            .finally(() => {
+                if (!cancelled) setIsLoadingSeasons(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [tmdbId, mediaType]);
+
+    useEffect(() => {
+        if (!isEpisodePickerOpen || mediaType !== 'tv') return;
+
+        let cancelled = false;
+        setEpisodeChoices([]);
+        setEpisodePickerError(null);
+        setIsLoadingEpisodeChoices(true);
+
+        TmdbService.getSeasonDetails(tmdbId, selectedSeason)
+            .then(details => {
+                if (cancelled) return;
+                const episodes = (details?.episodes || [])
+                    .filter(item => typeof item.episode_number === 'number')
+                    .sort((left, right) => left.episode_number - right.episode_number)
+                    .map(item => ({ episode_number: item.episode_number, name: item.name || `Episode ${item.episode_number}` }));
+
+                setEpisodeChoices(episodes);
+                if (episodes.length === 0) {
+                    setEpisodePickerError('Episodes are unavailable for this season.');
+                }
+            })
+            .catch(() => {
+                if (!cancelled) setEpisodePickerError('Could not load episodes. Try again.');
+            })
+            .finally(() => {
+                if (!cancelled) setIsLoadingEpisodeChoices(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [episodeListRequestId, isEpisodePickerOpen, mediaType, selectedSeason, tmdbId]);
+
+    useEffect(() => {
+        if (!isEpisodePickerOpen) return;
+
+        const handlePointerDown = (event: PointerEvent) => {
+            if (!episodePickerRef.current?.contains(event.target as Node)) {
+                setIsEpisodePickerOpen(false);
+            }
+        };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsEpisodePickerOpen(false);
+                episodePickerButtonRef.current?.focus();
+            }
+        };
+
+        document.addEventListener('pointerdown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('pointerdown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isEpisodePickerOpen]);
 
     useEffect(() => () => {
         if (compactPlayerActiveRef.current && window.desktop?.isDesktop) {
@@ -1012,7 +1113,7 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
 
 
     return (
-        <div ref={playerShellRef} className={`w-full h-full relative bg-black group ${useStudioChrome ? 'studio-player-shell' : ''}`}>
+        <div ref={playerShellRef} className="w-full h-full relative bg-black group">
 
             {currentProvider.renderMode === 'direct' ? (
                 <DirectMediaPlayer
@@ -1065,6 +1166,132 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
 
             {/* Controls Overlay (Top Right) */}
             <div className={toolbarClassName}>
+                {mediaType === 'tv' && onPlayEpisode && (
+                    <div className="relative" id="episode-picker" ref={episodePickerRef}>
+                        <button
+                            ref={episodePickerButtonRef}
+                            type="button"
+                            onClick={() => {
+                                const nextOpen = !isEpisodePickerOpen;
+                                setIsEpisodePickerOpen(nextOpen);
+                                setSelectedSeason(season);
+                                setSelectedEpisode(String(episode));
+                                if (nextOpen) {
+                                    trackPlayerEvent('player_control_used', { control: 'episode_picker_open' });
+                                }
+                            }}
+                            className={controlButtonClassName(isEpisodePickerOpen)}
+                            title={`Choose episode. Currently playing season ${season}, episode ${episode}`}
+                            aria-label={`Choose episode. Currently playing season ${season}, episode ${episode}`}
+                            aria-expanded={isEpisodePickerOpen}
+                            aria-controls="episode-picker-panel"
+                        >
+                            <ListVideo size={controlIconSize} />
+                            <span className="whitespace-nowrap tabular-nums text-[11px]">S{String(season).padStart(2, '0')} E{String(episode).padStart(2, '0')}</span>
+                            <ChevronDown size={12} className={`transition-transform duration-200 ${isEpisodePickerOpen ? 'rotate-180' : ''}`} />
+                        </button>
+
+                        {isEpisodePickerOpen && (
+                            <div
+                                id="episode-picker-panel"
+                                className={`absolute right-0 top-full z-[75] mt-2 w-[min(19rem,calc(100vw-1.5rem))] ${useStudioChrome ? 'rounded-[20px] border border-white/10 bg-[#070708]/96 p-3 shadow-[0_20px_64px_rgba(0,0,0,0.58)]' : 'rounded-2xl border border-white/10 bg-[#0f1014]/96 p-3 shadow-2xl'} backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-150`}
+                            >
+                                <div className="mb-3 flex items-start justify-between gap-3">
+                                    <div>
+                                        <h3 className="text-sm font-semibold text-white">Choose episode</h3>
+                                        <p className="mt-0.5 text-[11px] text-white/45">Currently playing S{String(season).padStart(2, '0')} E{String(episode).padStart(2, '0')}</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEpisodePickerOpen(false)}
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                                        aria-label="Close episode picker"
+                                    >
+                                        <X size={15} />
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                    <label className="min-w-0">
+                                        <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/42">Season</span>
+                                        <select
+                                            value={selectedSeason}
+                                            onChange={event => {
+                                                setSelectedSeason(Number(event.target.value));
+                                                setSelectedEpisode('');
+                                            }}
+                                            disabled={isLoadingSeasons || isLoadingEpisodeChoices || availableSeasons.length <= 1}
+                                            className="h-10 w-full min-w-0 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 text-xs text-white outline-none transition-colors focus:border-white/30 focus:ring-2 focus:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            {(availableSeasons.length > 0 ? availableSeasons : [{ id: selectedSeason, season_number: selectedSeason, episode_count: episodeChoices.length, name: `Season ${selectedSeason}` }]).map(item => (
+                                                <option key={item.id} value={item.season_number} className="bg-[#111114] text-white">
+                                                    {item.season_number === 0 ? 'Specials' : `Season ${item.season_number}`}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label className="min-w-0">
+                                        <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/42">Episode</span>
+                                        <select
+                                            value={selectedEpisode}
+                                            onChange={event => setSelectedEpisode(event.target.value)}
+                                            disabled={isLoadingEpisodeChoices || episodeChoices.length === 0}
+                                            className="h-10 w-full min-w-0 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 text-xs text-white outline-none transition-colors focus:border-white/30 focus:ring-2 focus:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            <option value="" className="bg-[#111114] text-white">Select episode</option>
+                                            {episodeChoices.map(item => (
+                                                <option key={item.episode_number} value={item.episode_number} className="bg-[#111114] text-white">
+                                                    E{String(item.episode_number).padStart(2, '0')} · {item.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                </div>
+
+                                <div className="mt-2 min-h-5" aria-live="polite">
+                                    {isLoadingEpisodeChoices && <p className="text-[11px] text-white/45">Loading episodes…</p>}
+                                    {episodePickerError && (
+                                        <div className="flex items-center justify-between gap-2 text-[11px] text-amber-200/80">
+                                            <span>{episodePickerError}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => setEpisodeListRequestId(value => value + 1)}
+                                                className="shrink-0 rounded-lg px-2 py-1 font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                                            >
+                                                Retry
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const targetEpisode = Number(selectedEpisode);
+                                        if (!Number.isInteger(targetEpisode) || targetEpisode < 1 || isLoadingEpisodeChoices) return;
+                                        trackPlayerEvent('player_control_used', {
+                                            control: 'episode_select',
+                                            season: selectedSeason,
+                                            episode: targetEpisode,
+                                        }, { flush: true });
+                                        setIsEpisodePickerOpen(false);
+                                        onPlayEpisode(selectedSeason, targetEpisode);
+                                    }}
+                                    disabled={!selectedEpisode || isLoadingEpisodeChoices || (selectedSeason === season && Number(selectedEpisode) === episode)}
+                                    className="mt-1 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-black transition-colors hover:bg-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40"
+                                >
+                                    {selectedSeason === season && Number(selectedEpisode) === episode
+                                        ? 'Currently playing'
+                                        : selectedEpisode
+                                            ? `Play S${String(selectedSeason).padStart(2, '0')} E${String(Number(selectedEpisode)).padStart(2, '0')}`
+                                            : 'Choose an episode'}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {isDesktopRuntime && (
                     <button
                         onClick={handlePopout}
