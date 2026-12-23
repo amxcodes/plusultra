@@ -197,7 +197,7 @@ export const StudioSettingsPage: React.FC = () => {
                 </StudioSelectTrigger>
                 <StudioSelectContent>
                   {accentOptions.map(option => (
-                    <StudioSelectItem key={option.value} value={option.value}>{tube && option.value === 'default' ? 'Tube red' : option.label}</StudioSelectItem>
+                    <StudioSelectItem key={option.value} value={option.value}>{tube && option.value === 'default' ? 'Silver' : option.label}</StudioSelectItem>
                   ))}
                 </StudioSelectContent>
               </StudioSelectRoot>

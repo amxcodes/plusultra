@@ -7,6 +7,7 @@ import { AnimePage } from './components/AnimePage';
 import { Row } from './components/Row';
 import { HeroMovie, Movie, NavItem, Notification, Playlist } from './types';
 import { TmdbService, requests } from './services/tmdb';
+import { DesktopWindowBar, hasCustomWindowBar } from './components/DesktopWindowBar';
 import { useWatchHistory } from './components/useWatchHistory';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -872,7 +873,7 @@ function StreamApp() {
       : loading ? <div className="min-h-screen bg-[#0f1014] flex items-center justify-center text-white" role="status">Loading…</div>
       : !user ? <AuthPage /> : <GuestExpiredPage profile={profile} onSignOut={signOut} />;
     return tube ? <StudioThemeProvider><div className="tube-access">
-      <div className="tube-brand"><span aria-hidden="true" />Plus Ultra</div>{page}
+      {page}
     </div></StudioThemeProvider> : page;
   }
 
@@ -1350,7 +1351,10 @@ function App() {
       <ToastProvider>
         <ConfirmProvider>
           <ErrorBoundary>
-            <StreamApp />
+            <div className={hasCustomWindowBar ? 'has-desktop-window-bar' : undefined}>
+              <DesktopWindowBar />
+              <StreamApp />
+            </div>
           </ErrorBoundary>
         </ConfirmProvider>
       </ToastProvider>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookmarkPlus } from 'lucide-react';
 import { Movie, Playlist } from '../types';
+import { useTubeLayout } from './studio/system/StudioThemeProvider';
 import { useAuth } from '../lib/AuthContext';
 import {
     CuratorFeedbackType,
@@ -44,6 +45,7 @@ const getPromptFallback = (mode: CuratorMode, context: CuratorUserContext | null
 };
 
 export const CuratorLabPage: React.FC<CuratorLabPageProps> = ({ onMovieSelect, onPlaylistSelect, onAddToPlaylist }) => {
+    const tube = useTubeLayout();
     const { user } = useAuth();
     const [mode, setMode] = useState<CuratorMode>('pick');
     const [prompt, setPrompt] = useState('');
@@ -282,6 +284,41 @@ export const CuratorLabPage: React.FC<CuratorLabPageProps> = ({ onMovieSelect, o
         setPlaylistVariant(nextVariant);
         await handleGenerateDraft(context, memory, nextVariant);
     };
+
+    if (tube) return <div className="tube-workspace tube-curator">
+        <header><h1>Curator Lab</h1></header>
+        <div className="tube-chips" aria-label="Curation mode">
+            <button aria-pressed={mode === 'pick'} onClick={() => setMode('pick')}>Find a title</button>
+            <button aria-pressed={mode === 'playlist'} onClick={() => setMode('playlist')}>Build a playlist</button>
+        </div>
+        <form className="tube-curator-form" onSubmit={event => { event.preventDefault(); void handlePrimaryAction(); }}>
+            <input aria-label="What do you want to watch?" value={prompt} placeholder={getPromptFallback(mode, context)} onChange={event => setPrompt(event.target.value)} />
+            <button className="tube-action primary" disabled={refreshing}>{refreshing ? 'Working…' : mode === 'pick' ? 'Find titles' : 'Draft playlist'}</button>
+        </form>
+        <div className="tube-chips" aria-label="Suggestions">{QUICK_CHIPS.map(chip =>
+            <button key={chip} aria-pressed={selectedChips.includes(chip)} onClick={() => toggleChip(chip)}>{chip}</button>)}</div>
+        {statusMessage && <p role="status">{statusMessage}</p>}
+        {loading ? <p role="status">Loading your recommendations…</p> : mode === 'pick' && currentPick ? <article className="tube-curator-pick">
+            <div className="tube-art">{getMovieArt(currentPick) && <img src={getMovieArt(currentPick)} alt="" />}</div>
+            <div><h2>{currentPick.title}</h2><p>{currentPick.description}</p>
+            <div className="tube-inline-actions">
+                <button className="tube-action primary" onClick={() => onMovieSelect?.(currentPick)}>Details</button>
+                <button className="tube-action" onClick={() => onAddToPlaylist(currentPick)}>Save</button>
+                <button className="tube-action" disabled={refreshing} onClick={() => void handleFeedback('pass')}>Pass</button>
+                <button className="tube-action" disabled={refreshing} onClick={() => void handleFeedback('smash')}>More like this</button>
+            </div></div>
+        </article> : mode === 'playlist' && draft ? <section className="tube-genre-panel">
+            <header className="tube-heading"><h2>{draft.title}</h2><div className="tube-inline-actions">
+                <button className="tube-action" disabled={refreshing} onClick={() => void handleRedoDraft()}>Regenerate</button>
+                <button className="tube-action primary" disabled={savingPlaylist} onClick={() => void handleSaveDraft()}>Save playlist</button>
+            </div></header>
+            <p>{draft.summary}</p>
+            <div className="tube-grid">{draft.items.map(movie => <button className="tube-card" key={toMovieKey(movie)} onClick={() => onMovieSelect?.(movie)}>
+                <div className="tube-art">{getMovieArt(movie) && <img src={getMovieArt(movie)} alt="" loading="lazy" />}</div>
+                <div className="tube-caption"><div className="tube-title"><strong>{movie.title}</strong></div></div>
+            </button>)}</div>
+        </section> : <p className="tube-empty">{mode === 'pick' ? 'Try another search to find a title.' : 'Enter a prompt to create a playlist.'}</p>}
+    </div>;
 
     return (
         <div className="fixed inset-0 z-40 bg-[#0a0a0a] flex flex-col md:pl-[80px] pb-[85px] md:pb-0 text-white font-sans overflow-hidden">

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
+import { useTubeLayout } from './studio/system/StudioThemeProvider';
 import { StatsService, UserStats } from '../services/stats';
 import { Flame, Film, Tv, TrendingUp, ArrowUpRight, BarChart2, Play } from 'lucide-react';
 
 export const StatsDashboard = () => {
+    const tube = useTubeLayout();
     const { user } = useAuth();
     const [stats, setStats] = useState<UserStats | null>(null);
     const [loading, setLoading] = useState(true);
@@ -12,10 +14,29 @@ export const StatsDashboard = () => {
         if (user) {
             StatsService.getUserStats(user.id).then(data => {
                 setStats(data);
-                setLoading(false);
-            });
+            }).catch(console.error).finally(() => setLoading(false));
         }
     }, [user]);
+
+    if (tube) {
+        const genres = Object.entries(stats?.genre_counts || {}).sort((a, b) => b[1] - a[1]);
+        const maxCount = Math.max(1, genres[0]?.[1] || 0);
+        return <div className="tube-workspace">
+            <header><h1>Viewing stats</h1></header>
+            {loading ? <p role="status">Loading viewing stats…</p> : !stats ? <p className="tube-empty">No viewing stats yet.</p> : <>
+                <dl className="tube-metrics">
+                    <div><dt><Film size={17} /> Movies</dt><dd>{stats.total_movies.toLocaleString()}</dd></div>
+                    <div><dt><Tv size={17} /> Episodes</dt><dd>{stats.total_shows.toLocaleString()}</dd></div>
+                    <div><dt><Flame size={17} /> Day streak</dt><dd>{stats.streak_days.toLocaleString()}</dd></div>
+                </dl>
+                <section className="tube-genre-panel"><h2>Genres watched</h2>
+                    {genres.length ? <ul>{genres.map(([name, count]) => <li key={name}>
+                        <span>{name}</span><meter value={count} max={maxCount} aria-label={name} /><strong>{count}</strong>
+                    </li>)}</ul> : <p>No genre activity yet.</p>}
+                </section>
+            </>}
+        </div>;
+    }
 
     if (loading) return (
         <div className="w-full pl-6 md:pl-24 pr-6 md:pr-12 pt-6 min-h-screen text-zinc-100 font-sans">

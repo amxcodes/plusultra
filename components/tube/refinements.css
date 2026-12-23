@@ -1,0 +1,138 @@
+:root { --native-chrome: 0px }
+:root:has(.has-desktop-window-bar) { --native-chrome: 34px; scrollbar-gutter: stable }
+.has-desktop-window-bar { padding-top: var(--native-chrome) }
+.desktop-window-bar {
+  position: fixed; z-index: 9999; inset: 0 0 auto; height: var(--native-chrome);
+  display: flex; align-items: stretch; background: #17171b; color: #eee; border-bottom: 1px solid #ffffff13;
+}
+.desktop-window-drag { flex: 1 }
+.desktop-window-bar button { display: grid; place-items: center; width: 44px; cursor: pointer }
+.desktop-window-bar button:hover { background: #ffffff18 }
+.desktop-window-bar button:last-child:hover { background: #b3283d }
+.has-desktop-window-bar :is(.tube-watch,.tube-player,.tube-trailer) { top: var(--native-chrome) }
+.has-desktop-window-bar .tube-player > button { top: 12px }
+.has-desktop-window-bar .tube-frame { --bar-offset: calc(var(--bar) + var(--native-chrome)) }
+.has-desktop-window-bar .tube-bar { top: var(--native-chrome) }
+.has-desktop-window-bar .tube-sidebar { top: var(--bar-offset) }
+.has-desktop-window-bar .tube-content { padding-top: calc(var(--bar-offset) + 20px - var(--native-chrome)) }
+.has-desktop-window-bar .tube-watch-bar { top: 0 }
+.has-desktop-window-bar :is(.studio-messages-bridge section.fixed, .tube-content[data-page="Curator Lab"] .studio-classic-bridge > .fixed) { top: var(--bar-offset) }
+.has-desktop-window-bar .tube-drawer { top: var(--native-chrome); height: calc(100dvh - var(--native-chrome)) }
+.tube-theme { --tube-muted: #aaaab5; --tube-panel: #1a1a1f }
+.tube-theme .tube-bar,.tube-theme .tube-watch-bar { background: #18181cde; box-shadow: inset 0 -1px #ffffff0d }
+.tube-theme .tube-watch-bar { justify-content: end }
+.tube-theme .tube-page .studio-glass[role=tablist] { background: transparent; border-color: transparent; box-shadow: none }
+.tube-theme .tube-content[data-page="Admin"] .studio-nav-liquid { background: var(--studio-bg); border-width: 0; box-shadow: none; backdrop-filter: none }
+.tube-theme .tube-content[data-page="Playlists"] .studio-glass.inline-flex { border-width: 0; background: transparent; box-shadow: none }
+.tube-theme .tube-save .studio-control-glass { backdrop-filter: none }
+.tube-theme .tube-bar .tube-icon,.tube-theme .tube-chips button { transition: background-color 150ms ease, transform 140ms ease }
+.tube-theme .tube-start { min-width: 100px; gap: 5px }
+.tube-find { position: relative }
+.tube-results {
+  position: absolute; inset: calc(100% + 8px) 0 auto; z-index: 4;
+  max-height: min(62dvh, 590px); overflow: auto; overscroll-behavior: contain;
+  background: #1b1b20; border: 1px solid #ffffff18; border-radius: 17px; padding: 12px;
+  box-shadow: 0 20px 48px #0006; scrollbar-width: thin;
+}
+.tube-results .tube-list,.tube-results .tube-suggestions { margin: 10px 0 0; max-width: none }
+.tube-search-result { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; padding: 7px; border-radius: 9px }
+.tube-search-result:hover,.tube-search-result:focus-visible { background: #ffffff10 }
+.tube-search-result img { width: 33px; height: 47px; object-fit: cover; border-radius: 5px }
+.tube-search-result strong,.tube-search-result small { display: block }
+.tube-search-result small { color: var(--tube-muted); margin-top: 2px }
+.tube-results .tube-suggestions { display: grid; grid-template-columns: 1fr; gap: 2px }
+.tube-results .tube-suggestions h2 { font-size: 12px; color: var(--tube-muted); margin: 9px 7px 2px }
+.tube-results .tube-suggestions button { background: transparent; box-shadow: none; justify-content: start; padding: 9px 8px }
+.tube-results .tube-suggestions button:hover { background: #ffffff10 }
+.tube-dismiss-search { display: none }
+.tube-topic-controls { display: flex; gap: 2px; flex: none }
+.tube-topic-controls button:disabled { opacity: .26 }
+.tube-action,.tube-heading .tube-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 13px;
+  border-radius: 10px; border: 1px solid #ffffff16; background: #ffffff09; color: #eeeef3; font-weight: 600;
+  white-space: nowrap; transition: background-color 150ms ease, transform 140ms ease;
+}
+.tube-action:hover { background: #ffffff17 }
+.tube-action.primary { background: #eeeeF1; color: #18181d; border-color: transparent }
+.tube-action.primary:hover { background: #dcdce4 }
+.tube-theme :is(.tube-action,.tube-icon,.tube-chips button):active:not(:disabled) { transform: scale(.96) }
+.tube-theme :is(.tube-action,.tube-icon,.tube-chips button):disabled { cursor: default; opacity: .46 }
+.tube-inline-actions,.tube-collection-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.tube-inline-input { min-height: 36px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--edge); background: #19191e }
+.tube-download-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,315px),1fr)); gap: 12px }
+.tube-download-tile { display: grid; grid-template-columns: 39% 1fr; gap: 12px; padding: 12px; align-items: center; border-radius: 13px; background: var(--tube-panel) }
+.tube-download-tile p { color: var(--tube-muted); margin: 4px 0 9px }
+.tube-download-tile progress { width: 100%; accent-color: var(--studio-accent) }
+.tube-save-header { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--edge) }
+.tube-save-header h2 { font-size: 17px; font-weight: 650 }
+.tube-save-header p { color: var(--tube-muted) }
+.tube-save-header img { width: 42px; height: 58px; object-fit: cover; border-radius: 7px }
+.tube-save-header button { margin-left: auto }
+.tube-activity > div > div[class*="bg-"] { background: var(--tube-panel); box-shadow: none; border-radius: 13px; padding: 14px }
+.tube-activity .tube-chips span { margin-left: 5px; opacity: .7; font-variant-numeric: tabular-nums }
+.tube-inbox .tube-inbox-search { width: 100%; margin-top: 12px }
+.tube-collection-tools { justify-content: space-between; margin-bottom: 20px }
+.tube-workspace { max-width: 1180px; margin-inline: auto; padding-bottom: 32px }
+.tube-workspace > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px }
+.tube-workspace :is(h2,.tube-related h2),.title-discussion h2 { font-size: 17px; font-weight: 650 }
+.tube-workspace > .tube-chips { margin: 0 0 18px }
+.tube-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-bottom: 20px }
+.tube-metrics div,.tube-genre-panel { background: var(--tube-panel); border-radius: 16px; border: 1px solid #ffffff10; padding: 20px }
+.tube-metrics dt { display: flex; gap: 7px; align-items: center; color: var(--tube-muted) }
+.tube-metrics dd { font-size: clamp(22px,4vw,42px); font-weight: 650; margin: 9px 0 0; font-variant-numeric: tabular-nums }
+.tube-genre-panel ul { display: grid; gap: 11px; padding: 13px 0 0 }
+.tube-genre-panel li { display: grid; align-items: center; grid-template-columns: 110px minmax(0,1fr) 2rem; gap: 12px }
+.tube-genre-panel meter { width: 100%; height: 12px }
+.tube-genre-panel meter::-webkit-meter-bar { background: #ffffff0d; border: 0 }
+.tube-genre-panel meter::-webkit-meter-optimum-value { background: var(--studio-accent); border-radius: 8px }
+.tube-ledger { margin: 0; padding: 0; list-style: none }
+.tube-ledger li { border-top: 1px solid var(--edge) }
+.tube-ledger article { display: grid; grid-template-columns: 156px minmax(0,1fr); gap: 18px; padding: 20px 0 }
+.tube-ledger p { white-space: pre-wrap; margin: 7px 0 0; color: var(--tube-muted); overflow-wrap: anywhere }
+.tube-announcement-date { color: var(--tube-muted) }
+.tube-announcement-date strong { display: block; color: #e3c990 }
+.tube-curator-form { display: flex; gap: 9px; margin: 0 0 14px }
+.tube-curator-form input,.title-discussion textarea,.tube-page .tube-inbox-search {
+  background: #131318; border: 1px solid #ffffff20; border-radius: 11px; color: white; padding: 10px 12px; min-width: 0;
+}
+.tube-curator-form input { flex: 1 }
+.tube-curator-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 18px; border-radius: 16px; background: var(--tube-panel) }
+.tube-curator-pick h2 { font-size: 23px }
+.tube-curator-pick p { color: var(--tube-muted); margin: 8px 0 14px }
+.tube-request-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 10px }
+.tube-request-list > [role=button] { border-radius: 12px; background: var(--tube-panel) }
+.tube-profile-banner { padding: clamp(16px,3vw,42px); background: linear-gradient(145deg,#282731,#17171b 72%); border: 1px solid #ffffff10; border-radius: 18px }
+.tube-profile-banner img { aspect-ratio: 1; width: clamp(52px,10vw,90px); border-radius: 50%; object-fit: cover }
+.tube-profile-banner > div { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+.tube-profile-banner small { color: var(--tube-muted) }
+.tube-profile-banner dl { margin: 22px 0 0; display: flex; gap: clamp(15px,3vw,30px); flex-wrap: wrap }
+.tube-profile-banner dl dt { color: var(--tube-muted) }
+.tube-profile-banner dl dd { margin: 3px 0 0; font-size: 17px; font-weight: 650 }
+.tube-trailer { position: fixed; z-index: 174; inset: 0; background: #000b; display: grid; place-items: center; padding: 16px }
+.tube-trailer > div { width: min(100%,850px); border: 1px solid var(--edge); background: #19191e; overflow: hidden; border-radius: 16px }
+.tube-trailer header { padding: 8px 12px; display: flex; align-items: center; justify-content: space-between }
+.tube-trailer iframe { display: block; width: 100%; aspect-ratio: 16/9; max-height: 72dvh; background: black }
+.tube-related { background: #ffffff05; border-radius: 17px; align-self: start; padding: 14px }
+.title-discussion { margin-top: 28px; border-top: 1px solid var(--edge); padding-top: 18px }
+.title-discussion h2,.title-discussion header { display: flex; align-items: center; gap: 9px }
+.title-discussion form { margin: 13px 0 18px; display: grid; gap: 7px; justify-items: end }
+.title-discussion textarea { width: 100%; resize: vertical }
+.title-discussion article { display: grid; grid-template-columns: 35px minmax(0,1fr); gap: 11px; border-top: 1px solid var(--edge); padding-block: 13px }
+.title-discussion time { color: var(--tube-muted); font-size: 12px }
+.title-discussion article p { overflow-wrap: anywhere; white-space: pre-wrap; margin-block: 5px }
+.discussion-avatar { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; background: #33313b; overflow: hidden }
+.discussion-avatar img { width: 100%; height: 100%; object-fit: cover }
+.discussion-actions { display: flex; flex-wrap: wrap; gap: 5px }
+.discussion-actions button { display: flex; align-items: center; gap: 5px; border-radius: 8px; color: #bdbdc5; padding: 6px 9px; min-height: 32px }
+.discussion-actions button:hover,.discussion-actions button[aria-pressed=true] { background: #ffffff16; color: white }
+@media (max-width: 767px) {
+  .tube-frame[data-search=true] .tube-dismiss-search { display: inline-flex }
+  .tube-results { inset-inline: 0; max-height: min(66dvh,490px) }
+  .tube-topic-controls button { width: 27px; height: 35px }
+  .tube-metrics div,.tube-genre-panel { padding: 12px }
+  .tube-metrics dt { flex-wrap: wrap }
+  .tube-curator-pick,.tube-ledger article { grid-template-columns: 1fr }
+  .tube-ledger article { gap: 5px }
+  .tube-genre-panel li { grid-template-columns: minmax(70px,95px) minmax(0,1fr) 2rem }
+  .tube-meta > span { width: auto }
+}

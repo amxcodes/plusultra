@@ -24,15 +24,15 @@
   background: var(--studio-bg);
   color: #f9f9f9;
 }
-.tube-theme[data-studio-accent="default"] { --studio-accent: #ff2449; --studio-accent-soft: #ff244926 }
+.tube-theme[data-studio-accent="default"] { --studio-accent: #c6c4d3; --studio-accent-soft: #c6c4d322 }
 .tube-theme[data-studio-density="compact"] { --tile: 225px; --gap: 12px }
 .tube-theme[data-studio-glass="subtle"] { --blur: 9px; --frost: #141415ef }
 .tube-theme[data-studio-glass="strong"] { --blur: 23px; --frost: #171719bc }
 .tube-theme[data-studio-refraction="calm"] { --rim: inset 0 -1px var(--edge) }
 .tube-theme[data-studio-refraction="deep"] { --rim: inset 0 1px #ffffff45, inset 0 -1px #ffffff21, inset 0 3px 9px #ffffff0a }
 .tube-theme :is(button,select,a):not(:disabled) { cursor: pointer }
-.tube-theme :is(button,select,a,summary):focus-visible { outline: 2px solid #a8d4ff; outline-offset: 2px }
-.tube-theme ::selection { background: #b4dbff; color: black }
+.tube-theme :is(button,select,a,summary):focus-visible { outline: 2px solid #dddddf; outline-offset: 2px }
+.tube-theme ::selection { background: #dedee2; color: black }
 .tube-theme :is(.tube-frost,.studio-nav-liquid,.studio-glass,.studio-control-glass) {
   background: linear-gradient(110deg,#ffffff08,transparent 40%,#ffffff03),var(--frost);
   -webkit-backdrop-filter: saturate(155%) blur(var(--blur));
@@ -47,7 +47,7 @@
   backdrop-filter: none;
 }
 .tube-frame[data-compact="true"] { --rail: 80px }
-.tube-bar,.tube-watch-bar,.tube-start,.tube-find,.tube-find form,.tube-actions,.tube-brand,.tube-icon,.tube-submit,.tube-avatar {
+.tube-bar,.tube-watch-bar,.tube-start,.tube-find,.tube-find form,.tube-actions,.tube-icon,.tube-submit,.tube-avatar {
   display: flex; align-items: center;
 }
 .tube-bar,.tube-watch-bar {
@@ -56,14 +56,6 @@
   gap: 20px; justify-content: space-between;
 }
 .tube-start { gap: 14px; min-width: 190px }
-.tube-brand { font-weight: 800; font-size: 21px; letter-spacing: -1.25px; gap: 6px; white-space: nowrap }
-.tube-brand > span {
-  width: 34px; height: 24px; border-radius: 8px;
-  background: linear-gradient(160deg,#ff4259,#ff0030 68%);
-  box-shadow: inset 0 1px 1px #ffffff73, inset 0 -1px 2px #86002069;
-  display: grid; place-items: center;
-}
-.tube-brand > span::after { content: ""; border-block: 5.5px solid transparent; border-left: 9px solid white; margin-left: 2px }
 .tube-icon,.tube-avatar,.tube-submit {
   width: 40px; height: 40px; flex: none; justify-content: center; border-radius: 50%;
   position: relative; transition: background-color .15s;
@@ -79,7 +71,7 @@
 .tube-actions { gap: 6px; justify-content: end; min-width: 190px }
 .tube-find { width: min(100%,650px); min-width: 0; gap: 6px }
 .tube-find form { flex: 1; min-width: 0; height: 40px; border: 1px solid #ffffff30; border-radius: 24px; background: #0a0a0a77; box-shadow: inset 0 2px 5px #0002 }
-.tube-find form:focus-within { border-color: #4285cd; box-shadow: 0 0 0 1px #337ccd40 }
+.tube-find form:focus-within { border-color: #aaa; box-shadow: 0 0 0 1px #ffffff18 }
 .tube-find input { outline: none; flex: 1; min-width: 0; font-size: 16px; padding-left: 17px; background: transparent; height: 100% }
 .tube-find input::placeholder { color: #a7a7a7 }
 .tube-submit { height: 100%; width: 64px; border-radius: 0 24px 24px 0; border-left: 1px solid var(--edge); background: #ffffff13 }
@@ -109,7 +101,7 @@
 .tube-drawer .tube-start { height: var(--bar); padding: env(safe-area-inset-top) 16px 0 }
 .tube-drawer::backdrop { background: #0009 }
 body:has(.tube-drawer[open],.tube-watch,.tube-save) { overflow: hidden }
-.tube-content,.tube-results {
+.tube-content {
   margin-left: var(--rail); padding: calc(var(--bar) + 20px) var(--gutter) calc(var(--dock) + 46px);
 }
 .tube-page { max-width: 2000px; margin: auto }
@@ -122,14 +114,13 @@ body:has(.tube-drawer[open],.tube-watch,.tube-save) { overflow: hidden }
   font-size: 21px; font-weight: 700; letter-spacing: -.55px; line-height: 1.28; text-wrap: pretty;
 }
 .tube-page h1 { font-size: clamp(24px,2.1vw,32px) }
-.tube-heading button { color: #69b9ff; white-space: nowrap; font-weight: 550; gap: 2px }
+.tube-heading button { color: #efeff2; white-space: nowrap; font-weight: 550; gap: 2px }
 .tube-heading select { max-width: 52%; background: #292929; font-weight: 550; border-radius: 10px; padding: 8px 12px; text-overflow: ellipsis }
 .tube-theme .tube-topics {
-  position: sticky; top: var(--bar); z-index: 30; display: flex; align-items: center;
-  margin: 0 calc(-1 * var(--gutter)) 20px; padding: 12px var(--gutter); gap: 6px;
-  box-shadow: inset 0 -1px #ffffff08; background: var(--frost);
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 24px; padding: 3px 0 4px;
+  background: transparent; box-shadow: none;
 }
-.tube-page .tube-topics:first-child { margin-top: -20px }
 .tube-heading:has(+ .tube-topics) { margin-bottom: 4px }
 .tube-topics .tube-icon { width: 32px; height: 32px }
 .tube-chips { display: flex; gap: 10px; overflow-x: auto; align-items: center; scrollbar-width: none; overscroll-behavior-inline: contain }
@@ -319,7 +310,6 @@ details.tube-description[open]::after { content: "Show less" }
   .tube-theme .studio-messages-bridge section.fixed { z-index: 88; border-radius: 0; padding-top: env(safe-area-inset-top) }
 }
 .tube-content[data-page="Messages"] { padding-bottom: var(--dock) }
-.tube-access > .tube-brand { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: var(--gutter); z-index: 20 }
 .tube-access > .min-h-screen { background: var(--studio-bg); padding: calc(var(--bar) + 24px) 16px 28px }
 .tube-access :is([class*="max-w-[360px]"],.max-w-lg) {
   max-width: 420px; border-radius: 24px; background: var(--frost); box-shadow: var(--rim),var(--studio-shadow); backdrop-filter: blur(var(--blur));
@@ -357,12 +347,10 @@ details.tube-description[open]::after { content: "Show less" }
     --dock: calc(58px + env(safe-area-inset-bottom)); --gap: 12px;
   }
   .tube-theme .tube-frame[data-compact] { --rail: 0px }
-  .tube-sidebar,.tube-find,.tube-frame[data-search=true] :is(.tube-start,.tube-actions) { display: none }
+  .tube-sidebar,.tube-find,.tube-frame[data-search=true] > .tube-bar > :is(.tube-start,.tube-actions) { display: none }
   .tube-frame[data-search=true] .tube-find,.tube-mobile-search { display: flex }
   .tube-bar,.tube-watch-bar { gap: 8px; padding-inline: max(6px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right)) }
   .tube-start { gap: 4px }
-  .tube-brand { font-size: 19px; letter-spacing: -1px; gap: 5px }
-  .tube-brand > span { height: 21px; width: 30px; border-radius: 7px }
   .tube-actions { gap: 0 }
   .tube-avatar { margin-left: 6px; width: 30px; height: 30px }
   .tube-submit { width: 48px }
@@ -376,7 +364,7 @@ details.tube-description[open]::after { content: "Show less" }
   .tube-dock button[aria-current] { font-weight: 650 }
   .tube-dock button:not([aria-current]) { color: #d1d1d1 }
   .tube-page .tube-topics { padding-block: 9px; margin-bottom: 14px }
-  .tube-topics .tube-icon { display: none }
+
   .tube-chips { gap: 8px }
   .tube-chips button { font-size: 13px; padding: 7px 12px }
   .tube-title strong { font-size: 15px }
@@ -438,7 +426,6 @@ details.tube-description[open]::after { content: "Show less" }
 @media (max-width: 385px) {
   .tube-actions > [aria-label^="Messages"] { display: none }
   .tube-actions .tube-icon { width: 35px }
-  .tube-brand { font-size: 17px }
   .tube-heading h2 { font-size: 17px }
 }
 @media (hover:none) {

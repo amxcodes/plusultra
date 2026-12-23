@@ -4,9 +4,11 @@ import { Search, Plus, ThumbsUp, MessageSquarePlus, MessageSquare, ExternalLink,
 import { TmdbService } from '../services/tmdb';
 import { Movie } from '../types';
 
+import { useTubeLayout } from './studio/system/StudioThemeProvider';
 import { useToast } from '../lib/ToastContext';
 
 export const RequestsPage: React.FC = () => {
+    const tube = useTubeLayout();
     const { success, error } = useToast();
     const [activeTab, setActiveTab] = useState<'open' | 'fulfilled'>('open');
     const [requests, setRequests] = useState<MovieRequest[]>([]);
@@ -32,6 +34,16 @@ export const RequestsPage: React.FC = () => {
 
     return (
         <>
+            {tube ? <div className="tube-workspace">
+                <header><h1>Requests</h1><button className="tube-action primary" onClick={() => setIsCreateModalOpen(true)}><Plus size={17} /> New request</button></header>
+                <div className="tube-chips" aria-label="Request status">
+                    <button aria-pressed={activeTab === 'open'} onClick={() => setActiveTab('open')}>Open</button>
+                    <button aria-pressed={activeTab === 'fulfilled'} onClick={() => setActiveTab('fulfilled')}>Fulfilled</button>
+                </div>
+                {loading ? <p role="status">Loading requests…</p> : requests.length ? <div className="tube-request-list">
+                    {requests.map(request => <MobileRequestItem key={request.id} request={request} onReplyAdded={loadRequests} />)}
+                </div> : <p className="tube-empty">{activeTab === 'open' ? 'No open requests.' : 'No fulfilled requests.'}</p>}
+            </div> : <>
             {/* Mobile View - Visible only on small screens */}
             <div className="md:hidden">
                 <MobileRequestsView
@@ -112,6 +124,7 @@ export const RequestsPage: React.FC = () => {
                 )}
             </div>
 
+            </>}
             <CreateRequestModal
                 isOpen={isCreateModalOpen}
                 onClose={() => setIsCreateModalOpen(false)}
@@ -201,6 +214,9 @@ const MobileRequestItem: React.FC<{ request: MovieRequest; onReplyAdded: () => v
     return (
         <>
             <div
+                role="button"
+                tabIndex={0}
+                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setIsOpen(true); } }}
                 onClick={() => setIsOpen(true)}
                 className="flex gap-3 p-3 bg-zinc-900/30 border border-white/5 rounded-2xl active:scale-[0.98] transition-transform"
             >

@@ -19,6 +19,7 @@ import { useToast } from '../lib/ToastContext';
 import type { DirectConversation, DirectMessage, Movie, Profile } from '../types';
 
 interface MessagesPageProps {
+    tube?: boolean;
     onMovieSelect: (movie: Movie) => void;
     initialConversationId?: string;
     onConversationChange?: (conversationId: string | null) => void;
@@ -116,7 +117,7 @@ const ThreadSkeleton = () => (
     </div>
 );
 
-export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initialConversationId, onConversationChange }) => {
+export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initialConversationId, onConversationChange, tube = false }) => {
     const { user } = useAuth();
     const confirm = useConfirm();
     const toast = useToast();
@@ -722,12 +723,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
     };
 
     return (
-        <div className="min-h-screen bg-[#0f1014] px-0 pb-24 pt-2 md:h-full md:min-h-0 md:overflow-hidden md:pb-0 md:pl-[82px] md:pr-8 md:pt-2">
+        <div className={tube ? 'tube-inbox min-h-screen' : 'min-h-screen bg-[#0f1014] px-0 pb-24 pt-2 md:h-full md:min-h-0 md:overflow-hidden md:pb-0 md:pl-[82px] md:pr-8 md:pt-2'}>
             <div className="mx-auto flex w-full max-w-[1500px] flex-col px-4 md:h-full md:min-h-0 md:px-0">
                 <div className="grid min-h-[80vh] grid-cols-1 gap-4 md:h-[calc(100dvh-2rem)] md:min-h-0 md:grid-cols-[340px_minmax(0,1fr)]">
                     <aside className={`${selectedConversationId ? 'hidden md:flex' : 'flex'} min-h-0 flex-col overflow-hidden ${panelClassName}`}>
                         <div className="border-b border-white/6 p-4">
-                            <div className="md:hidden">
+                            {tube ? <div><h1>Messages</h1><input className="tube-inbox-search" aria-label="Search messages" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Find a conversation" /></div> : <div className="md:hidden">
                                 <div className="grid grid-cols-3 overflow-hidden rounded-[18px] border border-white/8 bg-[#111217]">
                                     <div className="px-3 py-2.5">
                                         <div className={statLabelClassName}>Unread</div>
@@ -752,9 +753,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                         className="w-full bg-transparent text-sm text-white outline-none placeholder:text-zinc-500"
                                     />
                                 </div>
-                            </div>
+                            </div>}
 
-                            <div className="hidden items-end justify-between gap-3 md:flex">
+                            {!tube && <div className="hidden items-end justify-between gap-3 md:flex">
                                 <div>
                                     <div className={statLabelClassName}>Inbox Rail</div>
                                     <div className="mt-1 text-[15px] font-semibold text-white">Conversations</div>
@@ -762,7 +763,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                 <div className="text-[11px] font-medium text-zinc-500">
                                     {conversationCountLabel}
                                 </div>
-                            </div>
+                            </div>}
                         </div>
 
                         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 custom-scrollbar">
@@ -882,8 +883,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                                 type="button"
                                                 onClick={() => setSelectedConversationId(null)}
                                                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white md:hidden"
+                                                aria-label="Return to inbox"
                                             >
-                                                <ArrowLeft size={16} />
+                                                {tube ? <MessageSquareText size={16} /> : <ArrowLeft size={16} />}
                                             </button>
                                             <img
                                                 src={selectedConversation.otherProfile.avatar_url || `https://ui-avatars.com/api/?name=${selectedConversation.otherProfile.username}`}

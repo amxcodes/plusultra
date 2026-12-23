@@ -3,6 +3,7 @@ import { Check, Globe, Image as ImageIcon, LayoutGrid, Lock, Plus, Search, X } f
 import { Movie, Playlist } from '../../../types';
 import { useAuth } from '../../../lib/AuthContext';
 import { SocialService } from '../../../lib/social';
+import { useTubeLayout } from '../system/StudioThemeProvider';
 import { StudioButton } from '../system/StudioButton';
 
 interface StudioAddToPlaylistSheetProps {
@@ -11,6 +12,7 @@ interface StudioAddToPlaylistSheetProps {
 }
 
 export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> = ({ movie, onClose }) => {
+  const tube = useTubeLayout();
   const { user } = useAuth();
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -101,7 +103,11 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
         className="studio-glass flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border-white/14 bg-[#0b0b0d]/95 shadow-[0_28px_90px_rgba(0,0,0,0.72)]"
         onClick={event => event.stopPropagation()}
       >
-        <div className="relative h-36 shrink-0 overflow-hidden bg-white/[0.04]">
+        {tube ? <header className="tube-save-header">
+          {(movie.posterUrl || movie.imageUrl) && <img src={movie.posterUrl || movie.imageUrl} alt="" />}
+          <div><h2>Save to playlist</h2><p>{movie.title}</p></div>
+          <button className="tube-icon" aria-label="Close save dialog" onClick={onClose}><X size={20} /></button>
+        </header> : <div className="relative h-36 shrink-0 overflow-hidden bg-white/[0.04]">
           {(movie.backdropUrl || movie.imageUrl) ? (
             <img src={movie.backdropUrl || movie.imageUrl} alt={movie.title} className="h-full w-full object-cover opacity-68" />
           ) : (
@@ -122,7 +128,7 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
             <div className="text-[11px] font-bold uppercase text-white/45">Save to playlist</div>
             <h2 className="mt-1 line-clamp-1 break-words text-2xl font-black leading-tight text-white">{movie.title}</h2>
           </div>
-        </div>
+        </div>}
 
         {(playlists.length > 5 || searchQuery) && (
           <div className="px-4 pt-4">

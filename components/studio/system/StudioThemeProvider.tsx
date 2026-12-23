@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getUiPreferences, subscribeToUiPreferences, UiPreferences } from '../../../lib/uiPreferences';
 import './StudioTokens.css';
 import '../../tube/tube.css';
+import '../../tube/refinements.css';
 
 const TubeContext = React.createContext(false);
 export const useTubeLayout = () => React.useContext(TubeContext);

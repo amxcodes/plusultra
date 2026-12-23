@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTubeLayout } from '../system/StudioThemeProvider';
 import { CheckCircle2, Download, FolderOpen, LoaderCircle, Search, Trash2, TriangleAlert } from 'lucide-react';
 import type { OfflineDownloadGroup } from '../../DownloadQuestPage';
 import { groupOfflineDownloads } from '../../DownloadQuestPage';
@@ -30,6 +31,8 @@ const bytes = (value?: number) => {
 };
 
 export const StudioDownloadsPage: React.FC<StudioDownloadsPageProps> = ({ onSelectGroup }) => {
+  const tube = useTubeLayout();
+  const [filter, setFilter] = React.useState<'all' | 'ready' | 'downloading' | 'failed'>('all');
   const [downloads, setDownloads] = React.useState<OfflineDownloadEntry[]>([]);
   const [query, setQuery] = React.useState('');
   const [removing, setRemoving] = React.useState<string | null>(null);
@@ -38,14 +41,16 @@ export const StudioDownloadsPage: React.FC<StudioDownloadsPageProps> = ({ onSele
     if (!window.desktop?.isDesktop) return;
     let active = true;
     void window.desktop.getOfflineDownloads().then((entries) => active && setDownloads(entries));
-    return window.desktop.onOfflineDownloadsChanged((entries) => setDownloads(entries));
+    const unsubscribe = window.desktop.onOfflineDownloadsChanged((entries) => setDownloads(entries));
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   const groups = React.useMemo(() => groupOfflineDownloads(downloads), [downloads]);
   const visibleGroups = React.useMemo(() => {
     const term = query.trim().toLowerCase();
-    return term ? groups.filter((group) => group.movie.title.toLowerCase().includes(term)) : groups;
-  }, [groups, query]);
+    return groups.filter(group => (!term || group.movie.title.toLowerCase().includes(term))
+      && (!tube || filter === 'all' || statusFor(group.entries) === filter));
+  }, [groups, query, tube, filter]);
   const activeCount = groups.filter((group) => statusFor(group.entries) === 'downloading').length;
   const readyCount = groups.filter((group) => statusFor(group.entries) === 'ready').length;
 
@@ -58,6 +63,37 @@ export const StudioDownloadsPage: React.FC<StudioDownloadsPageProps> = ({ onSele
       setRemoving(null);
     }
   };
+
+  if (tube) return <section className="tube-workspace">
+    <header><h1>Downloads</h1><span className="text-white/55">{readyCount} ready · {activeCount} active</span></header>
+    <div className="tube-collection-tools">
+      <div className="tube-chips" aria-label="Download status">
+        {([['all', 'All'], ['ready', 'Ready'], ['downloading', 'Active'], ['failed', 'Failed']] as const).map(([value, label]) =>
+          <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
+      </div>
+      <input className="tube-inline-input" aria-label="Filter downloads" placeholder="Filter downloads" value={query} onChange={event => setQuery(event.target.value)} />
+    </div>
+    {!visibleGroups.length && <p className="tube-empty">{groups.length ? 'No matching downloads.' : 'No downloads yet.'}</p>}
+    <div className="tube-download-grid">{visibleGroups.map(group => {
+      const status = statusFor(group.entries);
+      const progress = progressFor(group.entries);
+      return <article key={group.key} className="tube-download-tile">
+        <button className="tube-art" onClick={() => onSelectGroup(group)} aria-label={`Open ${group.movie.title}`}>
+          {group.movie.backdropUrl || group.movie.imageUrl ? <img src={group.movie.backdropUrl || group.movie.imageUrl} alt="" loading="lazy" /> : <Download size={24} />}
+        </button>
+        <div>
+          <h2>{group.movie.title}</h2>
+          <p>{status === 'ready' ? 'Ready offline' : status === 'downloading' ? `Downloading${progress === null ? '' : ' · ' + progress + '%'}`
+            : status === 'failed' ? 'Download failed' : 'Stopped'}</p>
+          {status === 'downloading' && <progress value={progress ?? undefined} max={100} aria-label="Download progress" />}
+          <div className="tube-inline-actions">
+            <button className="tube-action" onClick={() => onSelectGroup(group)}>Details</button>
+            <button className="tube-icon" aria-label={`Remove ${group.movie.title}`} disabled={removing === group.key} onClick={() => void removeGroup(group)}><Trash2 size={16} /></button>
+          </div>
+        </div>
+      </article>;
+    })}</div>
+  </section>;
 
   return (
     <section className="mx-auto w-full max-w-[1280px] px-4 pb-16 pt-28 md:px-8">

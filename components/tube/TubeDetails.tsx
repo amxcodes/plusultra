@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowLeft, BookmarkPlus, Download, ExternalLink, Play } from 'lucide-react';
-import { NavItem, type Movie } from '../../types';
+import { BookmarkPlus, Download, X } from 'lucide-react';
+import type { Movie } from '../../types';
 import { TmdbService } from '../../services/tmdb';
 import type { StudioShellProps } from '../studio/StudioShell';
 import { imageAt, mediaKey, TubeCard } from './TubeCard';
+import { TitleDiscussion } from './TitleDiscussion';
+import { TrailerDialog } from './TrailerDialog';
 
 interface DetailsProps {
   movie: Movie;
@@ -18,6 +20,7 @@ type Season = Awaited<ReturnType<typeof TmdbService.getSeasonDetails>>;
 
 export function TubeDetails({ movie, app, onPlay, onSelect, onAddToPlaylist }: DetailsProps) {
   const [title, setTitle] = useState(movie);
+  const [showTrailer, setShowTrailer] = useState(false);
   const [related, setRelated] = useState<Movie[]>([]);
   const [chosen, choose] = useState<number>();
   const [episodes, setEpisodes] = useState<Season>();
@@ -56,22 +59,20 @@ export function TubeDetails({ movie, app, onPlay, onSelect, onAddToPlaylist }: D
   return <Dialog.Root open onOpenChange={open => { if (!open) app.closeDetail(); }}>
     <Dialog.Content className="tube-watch" aria-describedby={undefined}>
       <div className="tube-watch-bar tube-frost">
-        <Dialog.Close className="tube-icon" aria-label="Back"><ArrowLeft size={22} /></Dialog.Close>
-        <button className="tube-brand" onClick={() => app.setActiveTab(NavItem.DASHBOARD)}><span aria-hidden />Plus Ultra</button>
+        <Dialog.Close className="tube-action" aria-label="Close title details"><X size={17} /> Close</Dialog.Close>
       </div>
       <div className="tube-stage">
         <section>
           <div className="tube-preview">
             {art && <img src={art} alt="" />}
-            {onPlay && <button onClick={() => onPlay(title, season, start)}>
-              <Play size={21} fill="currentColor" />{isResume ? 'Resume' : 'Play'}
-              {tv && ' S' + season + ' E' + start}
-            </button>}
           </div>
           <Dialog.Title>{title.title}</Dialog.Title>
           <div className="tube-meta">
             <span>{[title.year, tv ? 'Series' : 'Movie', typeof title.duration === 'string' && title.duration, ...(title.genre || [])].filter(Boolean).join(' · ')}</span>
-            {title.trailerKey && title.trailerSite !== 'Vimeo' && <a target="_blank" rel="noreferrer" href={'https://www.youtube.com/watch?v=' + encodeURIComponent(title.trailerKey)}>Trailer <ExternalLink size={16} /></a>}
+            {onPlay && <button className="tube-action primary" onClick={() => onPlay(title, season, start)}>
+              {isResume ? 'Resume' : 'Watch'}{tv && ' S' + season + ' E' + start}
+            </button>}
+            {title.trailerKey && title.trailerSite === 'YouTube' && <button onClick={() => setShowTrailer(true)}>Trailer</button>}
             <button onClick={() => onAddToPlaylist(title)}><BookmarkPlus size={19} />Save</button>
           </div>
           {!canExpand && title.description && <p className="tube-description">{title.description}</p>}
@@ -100,11 +101,13 @@ export function TubeDetails({ movie, app, onPlay, onSelect, onAddToPlaylist }: D
                 <div className="tube-title"><strong>{ep.episode_number}. {ep.name}</strong><span>{ep.air_date}</span><p>{ep.overview}</p></div>
               </button>) : <p>Episode information unavailable.</p>}
           </section>}
+          <TitleDiscussion id={movie.id} type={type} />
         </section>
-        {related.length > 0 && <aside><h2>More like this</h2>
+        {related.length > 0 && <aside className="tube-related"><h2>Related titles</h2>
           {related.map(item => <TubeCard key={mediaKey(item)} movie={item} onSelect={onSelect} onPlay={onPlay} onAddToPlaylist={onAddToPlaylist} />)}
         </aside>}
       </div>
+      {showTrailer && <TrailerDialog videoId={title.trailerKey} title={title.title + ' trailer'} onClose={() => setShowTrailer(false)} />}
     </Dialog.Content>
   </Dialog.Root>;
 }

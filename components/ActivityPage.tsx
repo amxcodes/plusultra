@@ -1,3 +1,4 @@
+import { useTubeLayout } from './studio/system/StudioThemeProvider';
 import React, { useState } from 'react';
 import { Activity, Bell, Check, Heart, LibraryBig, UserCheck, UserPlus, X } from 'lucide-react';
 import { useActivityFeed, type ActivityFeedTab } from '../hooks/useActivityFeed';
@@ -53,6 +54,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({ onNavigate, initialT
         handleFollowBack,
         handleRespondToInvite,
     } = useActivityFeed();
+    const tube = useTubeLayout();
     const [activeTab, setActiveTab] = useState<ActivityFeedTab>(initialTab);
 
     React.useEffect(() => {
@@ -113,8 +115,8 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({ onNavigate, initialT
     }
 
     return (
-        <div className="pt-24 pb-40 px-8 md:px-16 max-w-5xl mx-auto min-h-screen animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex items-center gap-4 mb-8">
+        <div className={tube ? 'tube-workspace tube-activity' : 'pt-24 pb-40 px-8 md:px-16 max-w-5xl mx-auto min-h-screen animate-in fade-in slide-in-from-bottom-4 duration-500'}>
+            {tube ? <header><h1>Activity</h1></header> : <div className="flex items-center gap-4 mb-8">
                 <div className="p-3 bg-white/10 rounded-full">
                     <Activity size={32} className="text-white" />
                 </div>
@@ -122,22 +124,25 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({ onNavigate, initialT
                     <h1 className="text-3xl font-bold text-white">Activity</h1>
                     <p className="text-zinc-400">One place for friendly updates, requests, and followers.</p>
                 </div>
-            </div>
+            </div>}
 
-            <div className="grid grid-cols-3 gap-3 mb-8">
+            <div className={tube ? 'tube-chips' : 'grid grid-cols-3 gap-3 mb-8'} aria-label="Activity type">
                 {ACTIVITY_TABS.map((tab) => {
                     const isActive = activeTab === tab.id;
                     return (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`rounded-2xl border px-4 py-4 text-left transition-all ${isActive
+                            aria-pressed={isActive}
+                            className={tube ? undefined : `rounded-2xl border px-4 py-4 text-left transition-all ${isActive
                                 ? 'border-white bg-white text-black shadow-lg shadow-white/10'
                                 : 'border-white/10 bg-[#0f1014] text-zinc-300 hover:border-white/20 hover:bg-white/5'
                                 }`}
                         >
-                            <div className="text-xs uppercase tracking-[0.2em] font-bold opacity-70">{tab.label}</div>
-                            <div className="text-2xl font-black mt-2">{tabCount(tab.id)}</div>
+                            {tube ? <>{tab.label} <span>{tabCount(tab.id)}</span></> : <>
+                                <div className="text-xs uppercase tracking-[0.2em] font-bold opacity-70">{tab.label}</div>
+                                <div className="text-2xl font-black mt-2">{tabCount(tab.id)}</div>
+                            </>}
                         </button>
                     );
                 })}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bell, ChartColumn, ChevronRight, CircleUserRound, Clapperboard, Compass, Download, Globe2, History, Home, ListVideo, Menu, MessagesSquare, MessageSquarePlus, Newspaper, PlaySquare, Search, Settings, Shield, Sparkles, Trophy, Tv, WandSparkles, X, type LucideIcon } from 'lucide-react';
+import { Bell, ChartColumn, ChevronRight, CircleUserRound, Clapperboard, Compass, Download, Globe2, History, Home, ListVideo, Menu, MessagesSquare, MessageSquarePlus, Newspaper, PanelsTopLeft, Search, Settings, Shield, Sparkles, Trophy, Tv, WandSparkles, X, type LucideIcon } from 'lucide-react';
 import { NavItem as Tab } from '../../types';
 import { getDisplayName } from '../../lib/displayName';
 import { SocialService } from '../../lib/social';
@@ -10,7 +10,7 @@ import { StudioDropdownRoot, StudioDropdownTrigger, StudioDropdownContent, Studi
 type Link = [Tab, LucideIcon, string?];
 const groups: [string, Link[]][] = [
   ['', [[Tab.DASHBOARD, Home, 'Home'], [Tab.FOR_YOU, Sparkles], [Tab.PLAYLISTS, ListVideo]]],
-  ['Explore', [[Tab.MOVIES, Clapperboard], [Tab.SERIES, Tv], [Tab.ANIME, PlaySquare], [Tab.ASIAN_DRAMA, Globe2], [Tab.SPORTS, Trophy], [Tab.NEWS, Newspaper, 'New releases']]],
+  ['Explore', [[Tab.MOVIES, Clapperboard], [Tab.SERIES, Tv], [Tab.ANIME, PanelsTopLeft], [Tab.ASIAN_DRAMA, Globe2], [Tab.SPORTS, Trophy], [Tab.NEWS, Newspaper, 'New releases']]],
   ['You', [[Tab.PROFILE, CircleUserRound, 'Your profile'], [Tab.DOWNLOAD_QUEST, Download, 'Downloads'], [Tab.STATS, ChartColumn], [Tab.CURATOR, WandSparkles]]],
   ['Community', [[Tab.MESSAGES, MessagesSquare], [Tab.ACTIVITY, Bell], [Tab.REQUESTS, MessageSquarePlus], [Tab.ANNOUNCEMENTS, Compass]]],
   ['', [[Tab.SETTINGS, Settings], [Tab.ADMIN, Shield]]],
@@ -39,6 +39,7 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
   const [compact, setCompact] = useState(false);
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState(0);
+  const searchBox = useRef<HTMLDivElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1180px)').matches);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -55,10 +56,14 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
     return () => { live = false; };
   }, [profileId, readingActivity]);
   const name = getDisplayName(app.profile?.username);
-  const search = app.isSearchOpen;
-  const current = search || app.selectedPlaylistId || app.viewAllCategory ? null : app.activeTab;
+  const [search, setSearch] = useState(false);
+  const openSearch = () => setSearch(true);
+  const closeSearch = () => setSearch(false);
+  const current = app.selectedPlaylistId || app.viewAllCategory ? null : app.activeTab;
   const page = app.viewAllCategory ? 'Collection' : app.selectedPlaylistId ? 'Playlist' : app.activeTab;
   const go = (tab: Tab) => {
+    closeSearch();
+    setQuery('');
     drawer.current?.close();
     if (tab === current && !app.selectedProfileId) window.scrollTo(0, 0);
     app.setActiveTab(tab);
@@ -74,16 +79,16 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
     const shortcuts = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || drawer.current?.open ||
           app.selectedMovie || app.playlistModalMovie || document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')) return;
-      if (event.key === 'Escape' && search) app.closeSearch();
+      if (event.key === 'Escape' && search) closeSearch();
       if (event.key === '/' && !(event.target as HTMLElement).closest('input,textarea,select,[contenteditable]')) {
         event.preventDefault();
-        if (!search) app.openSearch();
+        if (!search) openSearch();
         input.current?.focus();
       }
     };
     document.addEventListener('keydown', shortcuts);
     return () => document.removeEventListener('keydown', shortcuts);
-  }, [search, app.selectedMovie, app.playlistModalMovie, app.openSearch, app.closeSearch]);
+  }, [search, app.selectedMovie, app.playlistModalMovie]);
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1180px)');
@@ -94,6 +99,17 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
     desktop.addEventListener('change', resize);
     return () => desktop.removeEventListener('change', resize);
   }, []);
+
+  useEffect(() => {
+    if (!search || app.selectedMovie || app.playlistModalMovie) return;
+    const dismiss = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || searchBox.current?.contains(event.target)) return;
+      if (event.target.closest('button,a,[role="menu"],[role="dialog"]')) return;
+      closeSearch();
+    };
+    document.addEventListener('click', dismiss);
+    return () => document.removeEventListener('click', dismiss);
+  }, [search, app.selectedMovie, app.playlistModalMovie]);
 
   const link = ([tab, Icon, label = tab]: Link) => {
     if ((tab === Tab.ADMIN && app.profile?.role !== 'admin') ||
@@ -108,13 +124,14 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
     {groups.map(([title, items], index) => <section key={index}>
       {title && <h2>{title}</h2>}
       {title === 'You' && app.canStream && <button aria-label="Continue watching" title="Continue watching" onClick={() => {
+        closeSearch();
         drawer.current?.close();
         app.openViewAll({ title: 'Continue Watching', movies: app.continueWatching });
       }}><History size={21} /><span>Continue watching</span></button>}
       {items.map(link)}
     </section>)}
   </nav>;
-  const brand = <button className="tube-brand" aria-label="Plus Ultra home" onClick={() => go(Tab.DASHBOARD)}><span aria-hidden="true" />Plus Ultra</button>;
+  const homeLink = <button className="tube-icon tube-home-link" aria-label="Home" title="Home" onClick={() => go(Tab.DASHBOARD)}><Home size={21} /></button>;
   return <div className="tube-frame" data-compact={compact} data-search={search}>
     <header className="tube-bar tube-frost">
       <div className="tube-start">
@@ -125,28 +142,32 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
           }}>
           <Menu size={23} />
         </button>
-        {brand}
+        {homeLink}
       </div>
-      <div className="tube-find">
-        {search && <button className="tube-icon" aria-label="Back from search" onClick={app.closeSearch}><ArrowLeft size={21} /></button>}
+      <div className="tube-find" ref={searchBox}>
         <form role="search" onSubmit={event => {
           event.preventDefault();
-          if (!search) app.openSearch();
+          if (!search) openSearch();
           setSubmitted(value => value + 1);
           input.current?.focus();
         }}>
           <input ref={input} placeholder="Search" aria-label="Search movies and series" value={query}
-            onFocus={() => { if (!search) app.openSearch(); }}
-            onChange={event => { setQuery(event.target.value); if (!search) app.openSearch(); }} />
+            onFocus={() => { if (!search) openSearch(); }}
+            onChange={event => { setQuery(event.target.value); if (!search) openSearch(); }} />
           {query && <button type="button" className="tube-icon" aria-label="Clear search" onClick={() => { setQuery(''); input.current?.focus(); }}><X size={20} /></button>}
           <button aria-label="Search" className="tube-submit"><Search size={21} /></button>
         </form>
+        {search && <button className="tube-icon tube-dismiss-search" type="button" aria-label="Close search" onClick={closeSearch}><X size={21} /></button>}
+        {search && <div className="tube-results">
+          <StudioSearchPage onClose={closeSearch} onMovieSelect={movie => { closeSearch(); app.onMovieSelect(movie); }}
+            inline={{ query, setQuery, submitted }} />
+        </div>}
       </div>
       <div className="tube-actions">
-        <button className="tube-icon tube-mobile-search" aria-label="Open search" onClick={app.openSearch}><Search size={22} /></button>
+        <button className="tube-icon tube-mobile-search" aria-label="Open search" onClick={openSearch}><Search size={22} /></button>
         <DesktopUpdate />
         <button className="tube-icon" aria-label={`Messages, ${app.messageUnreadCount} unread`} onClick={() => go(Tab.MESSAGES)}><MessagesSquare size={21} />{app.messageUnreadCount > 0 && <b>{Math.min(99, app.messageUnreadCount)}</b>}</button>
-        <button className="tube-icon" aria-label={`Activity, ${unread} unread`} onClick={() => app.onNavigate('activity')}><Bell size={22} />{unread > 0 && <b>{Math.min(99, unread)}</b>}</button>
+        <button className="tube-icon" aria-label={`Activity, ${unread} unread`} onClick={() => go(Tab.ACTIVITY)}><Bell size={22} />{unread > 0 && <b>{Math.min(99, unread)}</b>}</button>
         <StudioDropdownRoot>
           <StudioDropdownTrigger asChild><button className="tube-avatar" aria-label="Account menu">
             {app.profile?.avatar_url ? <img src={app.profile.avatar_url} alt="" /> : name[0].toUpperCase()}
@@ -163,14 +184,10 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
     <dialog ref={drawer} onClose={() => setDrawerOpen(false)} className="tube-drawer tube-frost" aria-label="Navigation" onClick={event => {
       if (event.target === drawer.current && event.clientX > drawer.current.getBoundingClientRect().right) drawer.current.close();
     }}>
-      <div className="tube-start"><button className="tube-icon" aria-label="Close menu" onClick={() => drawer.current?.close()}><X size={22} /></button>{brand}</div>
+      <div className="tube-start"><button className="tube-icon" aria-label="Close menu" onClick={() => drawer.current?.close()}><X size={22} /></button>{homeLink}</div>
       {links}
     </dialog>
     <nav className="tube-dock tube-frost" aria-label="Main">{dock.map(link)}</nav>
-    <main className="tube-content" data-page={page} hidden={search}>{children}</main>
-    {search && <div className="tube-results">
-      <StudioSearchPage onClose={app.closeSearch} onMovieSelect={app.onMovieSelect}
-        inline={{ query, setQuery, submitted, onPlay: app.canStream ? app.onPlay : undefined, onSave: app.openPlaylistModal }} />
-    </div>}
+    <main className="tube-content" data-page={page}>{children}</main>
   </div>;
 }

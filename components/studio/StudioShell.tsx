@@ -363,7 +363,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
       case NavItem.ACTIVITY:
         return <StudioPageFrame className="studio-classic-bridge"><ActivityPage onNavigate={props.onNavigate} initialTab={props.selectedActivityTab} /></StudioPageFrame>;
       case NavItem.MESSAGES:
-        return <StudioPageFrame className="studio-messages-bridge max-w-none px-0 md:px-4"><MessagesPage onMovieSelect={props.onMovieSelect} initialConversationId={props.selectedMessageConversationId} onConversationChange={props.onConversationChange} /></StudioPageFrame>;
+        return <StudioPageFrame className="studio-messages-bridge max-w-none px-0 md:px-4"><MessagesPage tube={tube} onMovieSelect={props.onMovieSelect} initialConversationId={props.selectedMessageConversationId} onConversationChange={props.onConversationChange} /></StudioPageFrame>;
       case NavItem.ANNOUNCEMENTS:
         return <StudioPageFrame className="studio-classic-bridge"><AnnouncementsPage /></StudioPageFrame>;
       case NavItem.STATS:

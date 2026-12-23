@@ -13,7 +13,7 @@ import { trackAnalyticsEvent } from '../../../lib/analyticsEvents';
 interface StudioSearchPageProps {
   onClose: () => void;
   onMovieSelect: (movie: Movie) => void;
-  inline?: { query: string; setQuery: (value: string) => void; submitted: number; onPlay?: (movie: Movie) => void; onSave: (movie: Movie) => void };
+  inline?: { query: string; setQuery: (value: string) => void; submitted: number };
 }
 
 type StudioSearchType = 'multi' | 'movie' | 'tv';
@@ -164,7 +164,7 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
   };
 
   if (inline) return <section aria-label="Search results">
-    <div className="tube-chips">
+    <div className="tube-chips tube-search-filters">
       {searchTabs.map(tab => <button key={tab.value} aria-pressed={tab.value === type} onClick={() => setType(tab.value)}>{tab.label}</button>)}
     </div>
     {!hasQuery ? <div className="tube-suggestions">
@@ -173,7 +173,12 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
     </div> : <div aria-live="polite" className="tube-list">
       {query.trim().length < 2 ? <p>Type at least two characters to search.</p>
         : loading || query !== debouncedQuery ? <p>Searching…</p>
-        : results.length ? results.map(movie => <StudioMediaCard key={movie.mediaType + '-' + movie.id} movie={movie} onSelect={selectMovie} onPlay={inline.onPlay} onAddToPlaylist={inline.onSave} />)
+        : results.length ? results.slice(0, inline.submitted ? 30 : 8).map(movie => (
+          <button key={movie.mediaType + '-' + movie.id} className="tube-search-result" onClick={() => selectMovie(movie)}>
+            {movie.imageUrl ? <img src={movie.imageUrl} alt="" loading="lazy" /> : <Search size={17} />}
+            <span><strong>{movie.title}</strong><small>{movie.mediaType === 'tv' ? 'Series' : 'Movie'}{movie.year ? ' · ' + movie.year : ''}</small></span>
+          </button>
+        ))
         : <p>No results for “{query}”. Try another title.</p>}
     </div>}
   </section>;

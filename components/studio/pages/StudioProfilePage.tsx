@@ -1,3 +1,4 @@
+import { useTubeLayout } from '../system/StudioThemeProvider';
 import React, { useEffect, useState } from 'react';
 import { UserMinus, UserPlus, Users } from 'lucide-react';
 import { Movie, Playlist, Profile } from '../../../types';
@@ -23,6 +24,7 @@ type ProfileStats = {
 export const StudioProfilePage: React.FC<StudioProfilePageProps> = ({ userId, onPlaylistSelect }) => {
   const { user } = useAuth();
   const targetUserId = userId || user?.id;
+  const tube = useTubeLayout();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [stats, setStats] = useState<ProfileStats | null>(null);
@@ -96,7 +98,19 @@ export const StudioProfilePage: React.FC<StudioProfilePageProps> = ({ userId, on
 
   return (
     <div className="pb-20">
-      <section className="mb-9 border-b border-white/8 pb-7">
+      {tube ? <section className="tube-profile-banner mb-8">
+        <div>
+          {profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : <div className="tube-avatar" aria-hidden="true">{(profile.username || 'U')[0].toUpperCase()}</div>}
+          <div className="min-w-0"><h1>{profile.username}</h1><small>{followStats.followers} followers · {followStats.following} following</small></div>
+          {!isOwnProfile && <button className="tube-action" aria-pressed={isFollowing} onClick={toggleFollow}>{isFollowing ? 'Following' : 'Follow'}</button>}
+        </div>
+        <dl>
+          <div><dt>Playlists</dt><dd>{playlists.length}</dd></div>
+          <div><dt>Playlist views</dt><dd>{stats?.totalPlaylistViews || 0}</dd></div>
+          <div><dt>Titles watched</dt><dd>{stats?.historyCount || 0}</dd></div>
+          <div><dt>Liked playlists</dt><dd>{stats?.likedPlaylistsCount || 0}</dd></div>
+        </dl>
+      </section> : <section className="mb-9 border-b border-white/8 pb-7">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             <img
@@ -139,7 +153,7 @@ export const StudioProfilePage: React.FC<StudioProfilePageProps> = ({ userId, on
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       <section>
         <div className="mb-5 flex items-center justify-between">

@@ -1,3 +1,4 @@
+import { useTubeLayout } from '../system/StudioThemeProvider';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle, Eye, Heart, Share2, Trash2, Users, UserPlus, UserRound } from 'lucide-react';
 import { Movie, Playlist, PlaylistCollaborator } from '../../../types';
@@ -29,6 +30,7 @@ export const StudioPlaylistDetailPage: React.FC<StudioPlaylistDetailPageProps> =
   const { user } = useAuth();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [items, setItems] = useState<Movie[]>([]);
+  const tube = useTubeLayout();
   const [loading, setLoading] = useState(true);
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -148,9 +150,9 @@ export const StudioPlaylistDetailPage: React.FC<StudioPlaylistDetailPageProps> =
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
             <div className="mb-5 flex items-center gap-3">
-              <StudioButton type="button" size="icon" variant="ghost" onClick={onBack} aria-label="Back">
+              {tube ? <button className="tube-action" onClick={onBack}>Close playlist</button> : <StudioButton type="button" size="icon" variant="ghost" onClick={onBack} aria-label="Back">
                 <ArrowLeft size={22} />
-              </StudioButton>
+              </StudioButton>}
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/48 px-3 py-1.5 text-xs font-bold uppercase text-white/52">
                 {isCollab ? <Users size={13} /> : <UserRound size={13} />}
                 {playlistKind}

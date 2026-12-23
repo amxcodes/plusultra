@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTubeLayout } from './studio/system/StudioThemeProvider';
 import { useAuth } from '../lib/AuthContext';
 import { SocialService } from '../lib/social';
 
@@ -31,6 +32,7 @@ const getTypeConfig = (type: string) => {
 };
 
 export const AnnouncementsPage: React.FC = () => {
+    const tube = useTubeLayout();
     const { user } = useAuth();
     const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -52,6 +54,18 @@ export const AnnouncementsPage: React.FC = () => {
 
         void load();
     }, [user?.id]);
+
+    if (tube) return <div className="tube-workspace tube-announcements">
+        <header><h1>Announcements</h1></header>
+        {loading ? <p role="status">Loading announcements…</p> : announcements.length ? <ul className="tube-ledger">
+            {announcements.map(item => <li key={item.id}><article>
+                <div className="tube-announcement-date"><time dateTime={item.created_at}>
+                    {new Date(item.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                </time>{item.type === 'warning' && <strong>Important</strong>}</div>
+                <div><h2>{item.title}</h2><p>{item.content}</p></div>
+            </article></li>)}
+        </ul> : <p className="tube-empty">No announcements yet.</p>}
+    </div>;
 
     if (loading) {
         return (
