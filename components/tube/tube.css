@@ -1,0 +1,457 @@
+/* Tube Glass. Only the navigation and transient menus sample the backdrop. */
+.studio-theme.tube-theme {
+  --studio-bg: #0f0f0f;
+  --studio-surface: #1c1c1c;
+  --studio-surface-raised: #272727;
+  --studio-subtle: #ababab;
+  --studio-muted: #b8b8b8;
+  --studio-shadow: 0 8px 28px #0003;
+  --bar: calc(60px + env(safe-area-inset-top));
+  --dock: 0px;
+  --rail: 224px;
+  --gutter: clamp(20px, 2vw, 38px);
+  --edge: #ffffff17;
+  --surface: #ffffff10;
+  --frost: rgb(22 22 24 / 83%);
+  --blur: 17px;
+  --rim: inset 0 1px 0 #ffffff21, inset 0 -1px 0 #ffffff0b;
+  --gap: 16px;
+  --tile: 292px;
+  color-scheme: dark;
+  font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.42;
+  background: var(--studio-bg);
+  color: #f9f9f9;
+}
+.tube-theme[data-studio-accent="default"] { --studio-accent: #ff2449; --studio-accent-soft: #ff244926 }
+.tube-theme[data-studio-density="compact"] { --tile: 225px; --gap: 12px }
+.tube-theme[data-studio-glass="subtle"] { --blur: 9px; --frost: #141415ef }
+.tube-theme[data-studio-glass="strong"] { --blur: 23px; --frost: #171719bc }
+.tube-theme[data-studio-refraction="calm"] { --rim: inset 0 -1px var(--edge) }
+.tube-theme[data-studio-refraction="deep"] { --rim: inset 0 1px #ffffff45, inset 0 -1px #ffffff21, inset 0 3px 9px #ffffff0a }
+.tube-theme :is(button,select,a):not(:disabled) { cursor: pointer }
+.tube-theme :is(button,select,a,summary):focus-visible { outline: 2px solid #a8d4ff; outline-offset: 2px }
+.tube-theme ::selection { background: #b4dbff; color: black }
+.tube-theme :is(.tube-frost,.studio-nav-liquid,.studio-glass,.studio-control-glass) {
+  background: linear-gradient(110deg,#ffffff08,transparent 40%,#ffffff03),var(--frost);
+  -webkit-backdrop-filter: saturate(155%) blur(var(--blur));
+  backdrop-filter: saturate(155%) blur(var(--blur));
+  box-shadow: var(--rim);
+}
+.tube-theme .studio-nav-liquid::before,.tube-theme .studio-nav-liquid::after { display: none }
+.tube-theme .tube-page :is(.studio-glass,.studio-control-glass):not(.sticky) {
+  background: linear-gradient(125deg,#ffffff0d,#ffffff05),#171717;
+  box-shadow: var(--rim);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.tube-frame[data-compact="true"] { --rail: 80px }
+.tube-bar,.tube-watch-bar,.tube-start,.tube-find,.tube-find form,.tube-actions,.tube-brand,.tube-icon,.tube-submit,.tube-avatar {
+  display: flex; align-items: center;
+}
+.tube-bar,.tube-watch-bar {
+  position: fixed; inset: 0 0 auto; z-index: 60; height: var(--bar);
+  padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  gap: 20px; justify-content: space-between;
+}
+.tube-start { gap: 14px; min-width: 190px }
+.tube-brand { font-weight: 800; font-size: 21px; letter-spacing: -1.25px; gap: 6px; white-space: nowrap }
+.tube-brand > span {
+  width: 34px; height: 24px; border-radius: 8px;
+  background: linear-gradient(160deg,#ff4259,#ff0030 68%);
+  box-shadow: inset 0 1px 1px #ffffff73, inset 0 -1px 2px #86002069;
+  display: grid; place-items: center;
+}
+.tube-brand > span::after { content: ""; border-block: 5.5px solid transparent; border-left: 9px solid white; margin-left: 2px }
+.tube-icon,.tube-avatar,.tube-submit {
+  width: 40px; height: 40px; flex: none; justify-content: center; border-radius: 50%;
+  position: relative; transition: background-color .15s;
+}
+.tube-icon:hover,.tube-icon[aria-expanded="true"],.tube-links button:hover,.tube-dock button:hover,.tube-suggestions button:hover { background-color: #ffffff16 }
+.tube-icon b,.tube-dot {
+  position: absolute; right: -1px; top: 1px; font-size: 10px; line-height: 15px; padding-inline: 4px;
+  min-width: 15px; border-radius: 12px; background: #d30026; box-shadow: 0 0 0 2px #191919;
+}
+.tube-dot { min-width: 8px; height: 8px; right: 6px; top: 5px }
+.tube-avatar { width: 33px; height: 33px; margin-left: 10px; background: #7043bc; font-size: 17px; font-weight: 600; overflow: hidden }
+.tube-avatar img { width: 100%; height: 100%; object-fit: cover }
+.tube-actions { gap: 6px; justify-content: end; min-width: 190px }
+.tube-find { width: min(100%,650px); min-width: 0; gap: 6px }
+.tube-find form { flex: 1; min-width: 0; height: 40px; border: 1px solid #ffffff30; border-radius: 24px; background: #0a0a0a77; box-shadow: inset 0 2px 5px #0002 }
+.tube-find form:focus-within { border-color: #4285cd; box-shadow: 0 0 0 1px #337ccd40 }
+.tube-find input { outline: none; flex: 1; min-width: 0; font-size: 16px; padding-left: 17px; background: transparent; height: 100% }
+.tube-find input::placeholder { color: #a7a7a7 }
+.tube-submit { height: 100%; width: 64px; border-radius: 0 24px 24px 0; border-left: 1px solid var(--edge); background: #ffffff13 }
+.tube-submit:hover { background: #ffffff21 }
+.tube-mobile-search,.tube-dock { display: none }
+.tube-sidebar {
+  position: fixed; inset: var(--bar) auto 0 0; width: var(--rail); z-index: 45;
+  scrollbar-width: thin; scrollbar-color: transparent transparent; overflow-y: auto; overscroll-behavior: contain;
+}
+.tube-sidebar:hover { scrollbar-color: #ffffff45 transparent }
+.tube-links { padding: 4px 10px 32px }
+.tube-links section { padding-block: 10px }
+.tube-links section + section { border-top: 1px solid var(--edge) }
+.tube-links h2 { font-size: 16px; font-weight: 600; padding: 5px 13px 7px; letter-spacing: -.3px }
+.tube-links button,.tube-dock button {
+  display: flex; width: 100%; align-items: center; height: 41px; gap: 22px;
+  padding: 0 13px; text-align: start; border-radius: 11px; white-space: nowrap;
+}
+.tube-links button b { margin-left: auto; padding: 1px 6px; background: #d30026; font-size: 11px; border-radius: 12px }
+.tube-links button[aria-current] { font-weight: 650; background: #ffffff18; box-shadow: var(--rim) }
+.tube-links button[aria-current] svg,.tube-dock button[aria-current] svg { color: var(--studio-accent) }
+.tube-drawer {
+  inset: 0 auto 0 0; position: fixed; margin: 0; width: min(290px,88vw);
+  max-height: none; height: 100dvh; color: inherit; border-right: 1px solid var(--edge);
+  padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain;
+}
+.tube-drawer .tube-start { height: var(--bar); padding: env(safe-area-inset-top) 16px 0 }
+.tube-drawer::backdrop { background: #0009 }
+body:has(.tube-drawer[open],.tube-watch,.tube-save) { overflow: hidden }
+.tube-content,.tube-results {
+  margin-left: var(--rail); padding: calc(var(--bar) + 20px) var(--gutter) calc(var(--dock) + 46px);
+}
+.tube-page { max-width: 2000px; margin: auto }
+.tube-page > section:first-child:not(.tube-shelf),.tube-page > main { padding: 0; min-width: 0 }
+.tube-heading,.tube-heading h2,.tube-heading button,.tube-empty button,.tube-offline,.tube-meta,.tube-meta :is(a,button) {
+  display: flex; align-items: center; gap: 9px;
+}
+.tube-heading { justify-content: space-between; margin-bottom: 16px }
+.tube-page h1,.tube-stage h2,.tube-heading h2,.tube-suggestions h2,.tube-stage section > h2 {
+  font-size: 21px; font-weight: 700; letter-spacing: -.55px; line-height: 1.28; text-wrap: pretty;
+}
+.tube-page h1 { font-size: clamp(24px,2.1vw,32px) }
+.tube-heading button { color: #69b9ff; white-space: nowrap; font-weight: 550; gap: 2px }
+.tube-heading select { max-width: 52%; background: #292929; font-weight: 550; border-radius: 10px; padding: 8px 12px; text-overflow: ellipsis }
+.tube-theme .tube-topics {
+  position: sticky; top: var(--bar); z-index: 30; display: flex; align-items: center;
+  margin: 0 calc(-1 * var(--gutter)) 20px; padding: 12px var(--gutter); gap: 6px;
+  box-shadow: inset 0 -1px #ffffff08; background: var(--frost);
+}
+.tube-page .tube-topics:first-child { margin-top: -20px }
+.tube-heading:has(+ .tube-topics) { margin-bottom: 4px }
+.tube-topics .tube-icon { width: 32px; height: 32px }
+.tube-chips { display: flex; gap: 10px; overflow-x: auto; align-items: center; scrollbar-width: none; overscroll-behavior-inline: contain }
+.tube-chips button,.tube-suggestions button,.tube-meta :is(a,button),.tube-offline,.tube-empty button,.tube-more {
+  font-weight: 550; border-radius: 9px; background: #ffffff12; box-shadow: inset 0 1px #ffffff0c;
+  padding: 7px 13px; line-height: 18px; flex-shrink: 0; white-space: nowrap; transition: background-color .16s;
+}
+.tube-chips button:hover,.tube-meta :is(a,button):hover,.tube-offline:hover,.tube-more:hover { background: #ffffff24 }
+.tube-chips button[aria-pressed=true] { color: #0f0f0f; background: #f6f6f6; font-weight: 600 }
+.tube-chips button:focus-visible { outline-offset: -2px }
+.tube-grid,.tube-page .grid:has(> .tube-card, > div > .tube-card) {
+  display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%, var(--tile)),1fr)); gap: 30px var(--gap);
+}
+.tube-grid:empty { display: none }
+.tube-grid:not(:empty) ~ .tube-grid:not(:empty),.tube-shelf { margin-top: 30px }
+.tube-shelf { border-block: 1px solid var(--edge); padding-block: 22px 26px }
+.tube-heading svg:first-child:not(:only-child),.tube-shelf h2 svg { color: var(--studio-accent) }
+.tube-card,.tube-placeholder { display: block; width: 100%; min-width: 0; align-self: start; text-align: left; color: inherit }
+.tube-art {
+  position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; width: 100%; overflow: hidden;
+  background: #252525; color: #939393; border-radius: 14px; isolation: isolate;
+}
+.tube-art > img,.tube-covers,.tube-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.tube-art img { transition: transform .23s ease-out }
+.tube-stamp {
+  position: absolute; right: 7px; bottom: 7px; padding: 2px 5px; border-radius: 5px; display: flex; gap: 4px; align-items: center;
+  background: #090909db; font-size: 12px; font-weight: 600; line-height: 16px; color: white; font-variant-numeric: tabular-nums;
+}
+.tube-progress { position: absolute; inset: auto 0 0; height: 4px; background: #bbb9 }
+.tube-progress i { display: block; background: var(--studio-accent); height: 100% }
+.tube-caption { display: flex; align-items: flex-start; gap: 5px; padding: 11px 0 0 2px }
+.tube-caption .tube-icon { margin: -5px -4px 0 auto; width: 32px; height: 34px }
+.tube-title { display: block; min-width: 0; text-align: left; flex: 1; overflow-wrap: anywhere }
+.tube-title strong,.tube-title p,.tube-description:not([open]) summary {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.tube-title strong { font-weight: 620; font-size: 16px; line-height: 1.36; letter-spacing: -.22px }
+.tube-title > span,.tube-title p,.tube-meta > span { display: block; color: #aaa; margin-top: 4px; font-size: 14px; line-height: 1.45 }
+.tube-title svg { display: inline; vertical-align: -1px }
+.tube-caption p { display: none }
+.tube-covers { display: flex }
+.tube-covers img { flex: 1; min-width: 0; object-fit: cover }
+.tube-playlist .tube-art { box-shadow: 0 -6px 0 -2px #444,0 -12px 0 -5px #303030; margin-top: 8px }
+.tube-placeholder::after { content: ""; height: 14px; border-radius: 6px; background: #222; margin-top: 12px; display: block }
+.tube-placeholder::after { width: 68%; margin-bottom: 24px }
+.tube-more,.tube-empty button { display: flex; margin: 28px auto 0; padding: 11px 24px; border-radius: 24px }
+.tube-empty { min-height: 38vh; color: #bbb; display: grid; place-content: center; justify-items: center; gap: 13px }
+.tube-empty button { margin-top: 0; color: white }
+@media (hover:hover) {
+  .tube-card:hover .tube-art > img,.tube-episodes button:hover img { transform: scale(1.035) }
+}
+body:has(.tube-theme) [data-radix-popper-content-wrapper] { z-index: 155 !important }
+body:has(.tube-theme) [data-radix-popper-content-wrapper] :is([role=menu],[role=listbox]),.tube-menu {
+  background: #252526ed; color: white; border: 1px solid #ffffff20; border-radius: 16px;
+  backdrop-filter: blur(16px); padding: 6px; box-shadow: 0 10px 32px #0006,inset 0 1px #ffffff13;
+}
+.tube-menu [role=menuitem] { display: flex; gap: 14px; font-size: 14px; font-weight: 450; min-height: 41px; padding: 8px 14px; border-radius: 10px; max-width: 270px }
+.tube-menu [role=menuitem][data-highlighted] { background: #ffffff17 }
+.tube-suggestions,.tube-list { max-width: 1120px; margin: 24px auto 0 }
+.tube-suggestions { max-width: 730px; display: flex; flex-wrap: wrap; gap: 10px }
+.tube-suggestions h2 { margin-block: 15px 4px; width: 100% }
+.tube-suggestions button { display: flex; align-items: center; gap: 10px; border-radius: 30px; padding: 10px 16px }
+.tube-list .tube-card,.tube-stage aside .tube-card,.tube-episodes > button {
+  display: grid; grid-template-columns: 39% 1fr; gap: 16px; margin-bottom: 18px; width: 100%;
+}
+.tube-list .tube-title strong { font-size: 20px; font-weight: 550 }
+.tube-list .tube-title p { display: -webkit-box; margin-top: 14px }
+.tube-list .tube-caption,.tube-stage aside .tube-caption { padding: 2px 0 }
+
+/* Title pages, season browser and playback. */
+.tube-save { position: fixed; inset: 0; z-index: 125; outline: none }
+.tube-theme .tube-save > div { backdrop-filter: none; background: #0009 }
+.tube-theme .tube-save .studio-glass { border-radius: 20px; background: #212121; box-shadow: var(--rim),var(--studio-shadow); backdrop-filter: none }
+.tube-watch { position: fixed; inset: 0; z-index: 100; background: var(--studio-bg); overflow-y: auto; overscroll-behavior: contain; outline: none }
+.tube-watch .tube-watch-bar { position: sticky; justify-content: flex-start; gap: 14px }
+.tube-stage {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(335px,29%); gap: 24px;
+  margin-inline: auto; max-width: 1760px; padding: 24px var(--gutter) max(40px,env(safe-area-inset-bottom));
+}
+.tube-stage > section:only-child { grid-column: 1 / -1; width: min(100%,1100px); margin-inline: auto }
+.tube-stage > * { min-width: 0 }
+.tube-preview {
+  position: relative; width: 100%; aspect-ratio: 16/9; max-height: 70vh; overflow: hidden;
+  border-radius: 17px; background: #222; display: grid; place-items: center;
+}
+.tube-preview button {
+  position: relative; display: flex; align-items: center; gap: 9px; font-size: 16px;
+  font-weight: 650; color: white; background: #dc0028; border-radius: 28px; padding: 13px 24px;
+  box-shadow: inset 0 1px #ffffff3d,0 5px 24px #0005; transition: transform .15s;
+}
+.tube-preview button:hover { transform: scale(1.04) }
+.tube-stage > section > h2 { margin-top: 14px; font-size: clamp(21px,2vw,27px) }
+.tube-meta { margin-block: 12px 16px; flex-wrap: wrap }
+.tube-meta > span { margin: 0 auto 0 0 }
+.tube-meta :is(button,a),.tube-offline { border-radius: 28px; padding: 10px 16px }
+.tube-description { background: var(--surface); padding: 14px 16px; border-radius: 14px; line-height: 1.5 }
+.tube-description summary { list-style: none; cursor: pointer }
+.tube-description:not([open]) summary { -webkit-line-clamp: 3 }
+details.tube-description::after { display: block; content: "Show more"; font-weight: 650; margin-top: 6px }
+details.tube-description[open]::after { content: "Show less" }
+.tube-description p { margin-top: 10px; color: #bbb }
+.tube-offline { margin-top: 12px }
+.tube-stage aside h2 { margin-bottom: 15px; font-size: 18px }
+.tube-stage aside .tube-card { grid-template-columns: 42% minmax(0,1fr); gap: 10px; margin-bottom: 13px }
+.tube-stage aside .tube-title strong { font-size: 14px }
+.tube-stage aside .tube-title > span { font-size: 12px }
+.tube-stage aside .tube-art { border-radius: 10px }
+.tube-stage aside .tube-icon { width: 28px }
+.tube-episodes { margin-top: 24px }
+.tube-episodes > button {
+  grid-template-columns: min(34%,225px) minmax(0,1fr); align-items: center; margin: 0;
+  border-radius: 12px; padding: 10px; text-align: left;
+}
+.tube-episodes > button[aria-current=true] { background: var(--studio-accent-soft) }
+.tube-episodes > button:hover { background: var(--surface) }
+.tube-player > [aria-label="Exit player"] {
+  top: max(12px,env(safe-area-inset-top)); left: max(12px,env(safe-area-inset-left)); translate: none;
+  transform: none; border: 1px solid var(--edge); border-radius: 24px; color: white; font-size: 14px;
+  padding: 0 14px 0 10px; background: #161616dd; box-shadow: var(--rim); max-width: min(35vw,340px);
+}
+.tube-player > button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tube-player > button svg { min-width: 20px; height: 20px }
+.tube-theme .tube-player .player-toolbar { background: #141414dc; backdrop-filter: none; -webkit-backdrop-filter: none; right: max(12px,env(safe-area-inset-right)); top: max(12px,env(safe-area-inset-top)) }
+.tube-player #episode-picker { position: static }
+.tube-player #episode-picker-panel { max-height: calc(100dvh - 84px); overflow: auto }
+
+/* Shared pages keep their existing actions, permissions and data. */
+.tube-page > section > .mb-7.flex { align-items: center; flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding-bottom: 15px }
+.tube-page > section > .mb-7.flex > div > .uppercase { letter-spacing: .04em; color: #bbb; margin-bottom: 4px }
+.tube-content:is([data-page="Settings"],[data-page="Requests"],[data-page="Activity"]) .tube-page { max-width: 1040px }
+.tube-theme .tube-page .studio-glass[role=tablist] { background: transparent; box-shadow: none }
+.tube-page [role=tablist] { display: flex; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; background: transparent; gap: 9px; border: 0; padding: 3px; border-radius: 0 }
+.tube-page [role=tab] { flex: none; height: 36px; padding-inline: 15px; border-radius: 10px; background: var(--surface); font-size: 14px; font-weight: 550; color: white }
+.tube-page [role=tab][aria-selected=true] { color: #111; background: white }
+.tube-content[data-page="Settings"] [role=tabpanel] > div { border-radius: 18px; background: #191919; box-shadow: var(--rim) }
+.tube-content[data-page="Settings"] [role=tabpanel] p { color: #bbb }
+.tube-content[data-page="Settings"] [role=combobox] { background: #ffffff0e; border-radius: 12px }
+.tube-content[data-page="Profile"] .tube-page section.mb-9 img { border-radius: 50%; width: clamp(76px,10vw,137px); height: auto; aspect-ratio: 1 }
+.tube-content[data-page="Profile"] section.mb-9 > div { align-items: center }
+.tube-content:is([data-page="Profile"],[data-page="Playlists"],[data-page="Playlist"]) .tube-page section.mb-9 { margin-bottom: 26px }
+.tube-content[data-page="Playlist"] section.mb-9 {
+  border-radius: 18px; padding: 24px; border: 1px solid var(--edge);
+  background: linear-gradient(170deg,var(--studio-accent-soft),transparent 85%),#1e1e1e;
+}
+.tube-content[data-page="Playlist"] section.mb-9 > div { flex-direction: column; align-items: start }
+.tube-content[data-page="Playlist"] section.mb-9 .flex { flex-wrap: wrap }
+.tube-content[data-page="Playlist"] section.mb-9 > .mt-6 { padding: 12px; width: 100% }
+.tube-content[data-page="Playlist"] section.mb-9 h1 { overflow-wrap: anywhere }
+.tube-content[data-page="Playlist"] .grid:has(.tube-card) { grid-template-columns: 100%; gap: 16px }
+.tube-content[data-page="Playlist"] .tube-card { display: grid; grid-template-columns: min(42%,255px) 1fr; gap: 14px }
+.tube-content[data-page="Playlist"] [aria-label="Remove from playlist"] { right: auto; left: 6px; top: 6px }
+.tube-content[data-page="Playlist"] [aria-label="Remove from playlist"]:focus { opacity: 1 }
+@media (min-width: 980px) {
+  .tube-content[data-page="Playlist"] .pb-20:has(> section.mb-9) { display: grid; grid-template-columns: min(34%,370px) minmax(0,1fr); gap: 24px; align-items: start }
+  .tube-content[data-page="Playlist"] section.mb-7 { margin: 0; grid-column: 2 }
+  .tube-content[data-page="Playlist"] section.mb-7 + div { grid-column: 2 }
+  .tube-content[data-page="Playlist"] section.mb-9 { grid-row: 1 / span 2; position: sticky; top: calc(var(--bar) + 16px); max-height: calc(100dvh - var(--bar) - 32px); overflow: auto }
+}
+.tube-content[data-page="Sports"] [aria-label="Sports categories"] { margin: 0; padding-inline: 0; mask-image: none }
+.tube-content[data-page="Sports"] .grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,var(--tile)),1fr)); gap: 26px var(--gap) }
+.tube-content[data-page="Sports"] .grid .aspect-video { border-radius: 14px }
+.tube-content[data-page="Admin"] .studio-nav-liquid { top: var(--bar); border-radius: 15px }
+.tube-content[data-page="Admin"] .tube-page main { max-width: 100%; min-height: auto }
+.tube-content[data-page="Admin"] .tube-page main > div { min-width: 0 }
+.tube-content[data-page="Download Quest"] .tube-page > section { max-width: 1150px }
+.tube-theme .studio-classic-bridge > .min-h-screen { background: transparent; padding-bottom: 0 }
+.tube-theme .studio-classic-bridge .sticky { top: var(--bar) }
+.tube-content[data-page="Curator Lab"] .studio-classic-bridge > .fixed {
+  inset: var(--bar) 0 var(--dock) var(--rail); padding: 0; background: var(--studio-bg);
+}
+.tube-content[data-page="Requests"] .studio-classic-bridge > .hidden { padding: 0 }
+.tube-content[data-page="Requests"] .studio-classic-bridge > .hidden > .grid { grid-template-columns: repeat(auto-fill,minmax(168px,1fr)); gap: 16px }
+.tube-content[data-page="Requests"] .sticky { padding-top: 14px; background: var(--frost); border-radius: 15px }
+.tube-content[data-page="Announcements"] .studio-classic-bridge { max-width: 1050px }
+.tube-content[data-page="Stats"] .studio-classic-bridge { max-width: 1340px }
+.tube-content:is([data-page="Stats"],[data-page="Announcements"],[data-page="Activity"]) .studio-classic-bridge .border { border-color: var(--edge); border-radius: 16px }
+.tube-theme .studio-messages-bridge { padding-top: 0 !important; --chat-height: calc(100dvh - var(--bar) - var(--dock) - 34px) }
+.tube-theme .studio-messages-bridge .min-h-screen { min-height: var(--chat-height) !important; background: transparent !important; padding: 0 !important }
+.tube-theme .studio-messages-bridge [class*="md:h-[calc(100dvh-2rem)]"] { height: var(--chat-height) !important }
+.tube-theme .studio-messages-bridge :is(aside,section[class*="md:h-full"]) {
+  background: #191919 !important; border-radius: 18px; box-shadow: var(--rim) !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+@media (max-width: 767px) {
+  .tube-theme .studio-messages-bridge [class*="md:grid-cols-"] { grid-template-columns: minmax(0,1fr) !important }
+  .tube-theme .studio-messages-bridge .min-h-screen > div { padding: 0 }
+  .tube-theme .studio-messages-bridge section.fixed { z-index: 88; border-radius: 0; padding-top: env(safe-area-inset-top) }
+}
+.tube-content[data-page="Messages"] { padding-bottom: var(--dock) }
+.tube-access > .tube-brand { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: var(--gutter); z-index: 20 }
+.tube-access > .min-h-screen { background: var(--studio-bg); padding: calc(var(--bar) + 24px) 16px 28px }
+.tube-access :is([class*="max-w-[360px]"],.max-w-lg) {
+  max-width: 420px; border-radius: 24px; background: var(--frost); box-shadow: var(--rim),var(--studio-shadow); backdrop-filter: blur(var(--blur));
+}
+.tube-access input { background: #ffffff0a; border-radius: 12px }
+
+.tube-content[data-page="Download Quest"] .group > button:first-child { width: min(28%,155px); height: auto; aspect-ratio: 16/9; align-self: center }
+.tube-content[data-page="Playlists"] .mb-10 { margin-bottom: 26px }
+.tube-theme .tube-content:is([data-page="Profile"],[data-page="Playlists"],[data-page="Collection"]) .tube-page .grid:has(> .animate-pulse) { grid-template-columns: repeat(auto-fill,minmax(min(100%,var(--tile)),1fr)) }
+.tube-theme .tube-content:is([data-page="Profile"],[data-page="Playlists"],[data-page="Collection"]) .grid > .animate-pulse { aspect-ratio: 16/9 }
+.tube-content[data-page="Playlists"] h2 { font-size: 20px; letter-spacing: -.4px; font-weight: 650 }
+.tube-content[data-page="Collection"] .tube-page .grid > .aspect-\[2\/3\] { aspect-ratio: 16/9 }
+@media (max-width: 1179px) {
+  .tube-theme .tube-frame,.tube-theme .tube-frame[data-compact] { --rail: 80px }
+}
+@media (min-width: 761px) {
+  .tube-frame[data-compact=true] .tube-sidebar :is(h2,button span,button b) { display: none }
+  .tube-frame[data-compact=true] .tube-sidebar button { justify-content: center; height: 48px }
+}
+@media (max-width: 1179px) and (min-width: 761px) {
+  .tube-sidebar :is(h2,button span,button b) { display: none }
+  .tube-sidebar button { justify-content: center; height: 48px }
+}
+@media (max-width: 980px) {
+  .tube-stage { grid-template-columns: minmax(0,1fr) }
+  .tube-stage aside .tube-card { grid-template-columns: min(41%,245px) minmax(0,1fr) }
+  .tube-start,.tube-actions { min-width: 0 }
+  .tube-player > [aria-label="Exit player"] { max-width: 40px; padding: 0; justify-content: center; width: 40px }
+  .tube-player > button span { display: none }
+  .tube-player .player-toolbar > button span,.tube-player .player-toolbar > div > button span { display: none }
+}
+@media (max-width: 760px) {
+  .studio-theme.tube-theme {
+    --bar: calc(54px + env(safe-area-inset-top)); --gutter: max(14px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --dock: calc(58px + env(safe-area-inset-bottom)); --gap: 12px;
+  }
+  .tube-theme .tube-frame[data-compact] { --rail: 0px }
+  .tube-sidebar,.tube-find,.tube-frame[data-search=true] :is(.tube-start,.tube-actions) { display: none }
+  .tube-frame[data-search=true] .tube-find,.tube-mobile-search { display: flex }
+  .tube-bar,.tube-watch-bar { gap: 8px; padding-inline: max(6px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right)) }
+  .tube-start { gap: 4px }
+  .tube-brand { font-size: 19px; letter-spacing: -1px; gap: 5px }
+  .tube-brand > span { height: 21px; width: 30px; border-radius: 7px }
+  .tube-actions { gap: 0 }
+  .tube-avatar { margin-left: 6px; width: 30px; height: 30px }
+  .tube-submit { width: 48px }
+  .tube-find form { height: 38px }
+  .tube-dock {
+    position: fixed; z-index: 60; inset: auto 0 0; display: flex;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    height: var(--dock); border-top: 1px solid var(--edge);
+  }
+  .tube-dock button { padding: 0; height: 100%; justify-content: center; flex-direction: column; gap: 3px; font-size: 10.5px }
+  .tube-dock button[aria-current] { font-weight: 650 }
+  .tube-dock button:not([aria-current]) { color: #d1d1d1 }
+  .tube-page .tube-topics { padding-block: 9px; margin-bottom: 14px }
+  .tube-topics .tube-icon { display: none }
+  .tube-chips { gap: 8px }
+  .tube-chips button { font-size: 13px; padding: 7px 12px }
+  .tube-title strong { font-size: 15px }
+  .tube-title > span { font-size: 13px }
+  .tube-grid,.tube-page .grid:has(> .tube-card, > div > .tube-card) { row-gap: 23px }
+  .tube-heading h2 { font-size: 18px; gap: 6px }
+  .tube-heading button { font-size: 13px }
+  .tube-grid:not(:empty) ~ .tube-grid:not(:empty),.tube-shelf { margin-top: 22px }
+  .tube-shelf { padding-block: 17px }
+  .tube-shelf .tube-grid {
+    display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gutter)); padding: 6px var(--gutter);
+  }
+  .tube-shelf .tube-card { flex: none; width: min(76vw,325px); scroll-snap-align: center }
+  .tube-stage { padding-top: 14px }
+  .tube-watch .tube-watch-bar { gap: 5px }
+  .tube-episodes > button { padding: 8px 0; gap: 10px; grid-template-columns: 38% 1fr }
+  .tube-episodes .tube-title p,.tube-list .tube-title p { display: none }
+  .tube-episodes .tube-title strong,.tube-list .tube-title strong { font-size: 15px }
+  .tube-meta > span { width: 100%; margin-bottom: 5px }
+  .tube-page [role=tablist] { scrollbar-width: none }
+  .tube-content[data-page="Settings"] [role=tabpanel] > div { padding: 4px 16px 16px }
+  .tube-content[data-page="Settings"] [role=combobox] { width: 100% }
+  .tube-content[data-page="Profile"] section.mb-9 > div { align-items: start }
+  .tube-content[data-page="Playlists"] .studio-glass { max-width: 100%; flex-wrap: wrap }
+  .tube-content[data-page="Playlists"] .studio-glass button { padding-inline: 12px; font-size: 13px }
+  .tube-content[data-page="Curator Lab"] .studio-classic-bridge > .fixed > .flex-1 { overflow-y: auto; justify-content: safe center }
+  .tube-content[data-page="Curator Lab"] .studio-classic-bridge > .fixed > .flex-1 > div { height: auto; max-height: none }
+  .tube-content[data-page="Requests"] .min-h-screen { background: transparent }
+  .tube-content[data-page="Playlist"] section.mb-9 { padding: 16px }
+  .tube-content[data-page="Playlist"] .tube-card,.tube-list .tube-card { gap: 9px; grid-template-columns: 42% minmax(0,1fr) }
+  .tube-content[data-page="Playlist"] .tube-caption { padding-top: 0 }
+  .tube-content[data-page="Activity"] .grid-cols-3 button > .uppercase { font-size: 10px; letter-spacing: normal; text-align: center }
+  .tube-content[data-page="Activity"] .grid-cols-3 button { text-align: center }
+  .tube-content[data-page="Activity"] .grid-cols-3 { gap: 5px }
+  .tube-content[data-page="Activity"] .grid-cols-3 > * { min-width: 0; flex-direction: column; padding: 9px 3px; font-size: 12px; gap: 3px; overflow-wrap: anywhere }
+  .tube-content[data-page="Requests"] .sticky { padding-inline: 6px }
+  .tube-content[data-page="Download Quest"] .group > button:first-child { width: 22% }
+  .tube-content[data-page="Admin"] .studio-nav-liquid { margin-inline: -6px }
+  .tube-content[data-page="Stats"] .studio-classic-bridge .grid > * { min-width: 0 }
+  .tube-player .player-toolbar { gap: 0; padding: 3px }
+  .tube-player .player-toolbar > button,.tube-player .player-toolbar > div > button { padding-inline: 7px }
+  .tube-player #episode-picker > button > svg:last-child { display: none }
+}
+@media (max-width: 580px) {
+  .tube-theme .tube-grid,.tube-page .grid:has(> .tube-card, > div > .tube-card) { grid-template-columns: minmax(0,1fr) }
+  .tube-content:is([data-page="Dashboard"],[data-page="Movies"],[data-page="Series"],[data-page="Anime"],[data-page="Asian Drama"],[data-page="For You"],[data-page="News"]) .tube-page > .tube-grid .tube-art {
+    border-radius: 0; margin-inline: calc(-1 * var(--gutter)); width: calc(100% + 2 * var(--gutter));
+  }
+  .tube-preview { margin-inline: calc(-1 * var(--gutter)); width: calc(100% + 2 * var(--gutter)); border-radius: 0 }
+  .tube-stage { padding-top: 0 }
+  .tube-title strong { font-size: 16px }
+  .tube-list .tube-art,.tube-episodes .tube-art,.tube-content[data-page="Playlist"] .tube-art { border-radius: 9px }
+  .tube-list .tube-title strong,.tube-content[data-page="Playlist"] .tube-title strong { font-size: 14px }
+  .tube-list .tube-title > span,.tube-content[data-page="Playlist"] .tube-title > span { font-size: 12px }
+  .tube-card .tube-icon { height: 36px }
+  .tube-player .player-toolbar > button,.tube-player .player-toolbar > div > button { min-width: 30px; width: 32px; height: 35px }
+}
+@media (max-width: 385px) {
+  .tube-actions > [aria-label^="Messages"] { display: none }
+  .tube-actions .tube-icon { width: 35px }
+  .tube-brand { font-size: 17px }
+  .tube-heading h2 { font-size: 17px }
+}
+@media (hover:none) {
+  .tube-content[data-page="Playlist"] [aria-label="Remove from playlist"],.tube-player .player-toolbar { opacity: 1 }
+}
+@media (prefers-reduced-transparency: reduce),(forced-colors: active) {
+  .tube-theme[class][data-studio-glass] { --blur: 0px; --frost: #191919; --rim: none }
+  body:has(.tube-theme) [data-radix-popper-content-wrapper] :is([role=menu],[role=listbox]) { background: #252526; backdrop-filter: none }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tube-theme[class][data-studio-glass] { --frost: #191919 }
+}
+.tube-theme[data-studio-reduce-motion="true"] * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
+@media (prefers-reduced-motion: reduce) {
+  .tube-theme * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
+}

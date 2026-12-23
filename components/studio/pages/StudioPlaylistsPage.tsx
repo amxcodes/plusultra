@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, Users } from 'lucide-react';
+import { useTubeLayout } from '../system/StudioThemeProvider';
+import { imageAt } from '../../tube/TubeCard';
+import { Heart, ListVideo, Users } from 'lucide-react';
 import { Playlist } from '../../../types';
+import { useAuth } from '../../../lib/AuthContext';
+import { SocialService } from '../../../lib/social';
 import { PlaylistEngagement } from '../../../lib/playlistEngagement';
 import { getDisplayName } from '../../../lib/displayName';
 import { StudioButton } from '../system/StudioButton';
@@ -10,12 +14,25 @@ interface StudioPlaylistsPageProps {
   onPlaylistSelect: (playlist: Playlist) => void;
 }
 
-type PlaylistMode = 'discover' | 'liked';
+type PlaylistMode = 'discover' | 'liked' | 'library';
 
 export const StudioPlaylistCard: React.FC<{ playlist: Playlist; onClick: () => void }> = ({ playlist, onClick }) => {
   const covers = playlist.items?.map(item => item.metadata?.poster_path).filter(Boolean).slice(0, 4) || [];
   const owner = getDisplayName(playlist.profiles?.username);
   const isCollab = playlist.type === 'curated' || Boolean((playlist as any).collaborators_count && (playlist as any).collaborators_count > 0);
+
+  if (useTubeLayout()) return <button className="tube-card tube-playlist" onClick={onClick}>
+    <div className="tube-art">
+      <ListVideo size={30} />
+      {covers.length > 0 && <div className="tube-covers">{covers.slice(0, 3).map((src, i) =>
+        <img key={i} src={imageAt(src, 'w342')} alt="" loading="lazy" decoding="async" />)}</div>}
+      <span className="tube-stamp"><ListVideo size={15} />{playlist.items_count ?? covers.length} titles</span>
+    </div>
+    <div className="tube-caption"><div className="tube-title">
+      <strong>{playlist.name}</strong>
+      <span>{owner === 'Unknown' ? 'Playlist' : owner} · {playlist.likes_count || 0} likes{isCollab && ' · Shared'}</span>
+    </div></div>
+  </button>;
 
   return (
     <button type="button" onClick={onClick} className="group/card w-full text-left">
@@ -52,6 +69,9 @@ export const StudioPlaylistCard: React.FC<{ playlist: Playlist; onClick: () => v
 };
 
 export const StudioPlaylistsPage: React.FC<StudioPlaylistsPageProps> = ({ onPlaylistSelect }) => {
+  const { user } = useAuth();
+  const tube = useTubeLayout();
+  const [library, setLibrary] = useState<Playlist[] | null>(null);
   const [mode, setMode] = useState<PlaylistMode>('discover');
   const [trending, setTrending] = useState<Playlist[]>([]);
   const [popular, setPopular] = useState<Playlist[]>([]);
@@ -84,6 +104,16 @@ export const StudioPlaylistsPage: React.FC<StudioPlaylistsPageProps> = ({ onPlay
     };
   }, []);
 
+  useEffect(() => {
+    if (!user?.id || mode !== 'library') return;
+    let active = true;
+    setLibrary(null);
+    void SocialService.getPlaylists(user.id)
+      .then(items => { if (active) setLibrary(items); })
+      .catch(() => { if (active) setLibrary([]); });
+    return () => { active = false; };
+  }, [user?.id, mode]);
+
   const renderGrid = (items: Playlist[], empty: string) => (
     items.length > 0 ? (
       <div className="grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -115,6 +145,7 @@ export const StudioPlaylistsPage: React.FC<StudioPlaylistsPageProps> = ({ onPlay
           <h1 className="text-5xl font-black tracking-tight text-white md:text-7xl">Playlists</h1>
         </div>
         <div className="studio-glass inline-flex w-fit rounded-full p-1">
+          {tube && user && <StudioButton type="button" variant={mode === 'library' ? 'primary' : 'ghost'} onClick={() => setMode('library')}>Yours</StudioButton>}
           <StudioButton type="button" variant={mode === 'discover' ? 'primary' : 'ghost'} onClick={() => setMode('discover')}>Discover</StudioButton>
           <StudioButton type="button" variant={mode === 'liked' ? 'primary' : 'ghost'} onClick={() => setMode('liked')}>
             <Heart size={15} />
@@ -123,7 +154,12 @@ export const StudioPlaylistsPage: React.FC<StudioPlaylistsPageProps> = ({ onPlay
         </div>
       </div>
 
-      {mode === 'discover' ? (
+      {mode === 'library' ? (
+        <section>
+          <h2 className="mb-5 text-2xl font-black text-white">Your playlists</h2>
+          {library ? renderGrid(library, 'Save a title to create your first playlist.') : <p role="status">Loading playlists…</p>}
+        </section>
+      ) : mode === 'discover' ? (
         <div className="space-y-12">
           <section>
             <h2 className="mb-5 text-2xl font-black text-white">Trending This Week</h2>

@@ -143,10 +143,11 @@ export const StudioSettingsPage: React.FC = () => {
     }
   };
 
+  const tube = preferences.layoutMode === 'tube';
   return (
     <StudioPageFrame
       title="Settings"
-      subtitle="Studio controls"
+      subtitle={tube ? 'Tube Glass' : 'Studio controls'}
       actions={
         <StudioButton variant="subtle" onClick={signOut}>
           <LogOut size={16} />
@@ -171,7 +172,7 @@ export const StudioSettingsPage: React.FC = () => {
             <PreferenceRow
               icon={<Palette size={18} />}
               title="Layout"
-              description="Switch between the original Plus Ultra interface and the separate Studio layout."
+              description="Choose Classic, Studio, or Tube Glass on this device."
             >
               <StudioSelectRoot value={preferences.layoutMode} onValueChange={(value) => updatePreferences({ layoutMode: value as UiPreferences['layoutMode'] })}>
                 <StudioSelectTrigger>
@@ -180,6 +181,7 @@ export const StudioSettingsPage: React.FC = () => {
                 <StudioSelectContent>
                   <StudioSelectItem value="classic">Classic</StudioSelectItem>
                   <StudioSelectItem value="studio">Studio</StudioSelectItem>
+                  <StudioSelectItem value="tube">Tube Glass</StudioSelectItem>
                 </StudioSelectContent>
               </StudioSelectRoot>
             </PreferenceRow>
@@ -187,7 +189,7 @@ export const StudioSettingsPage: React.FC = () => {
             <PreferenceRow
               icon={<Palette size={18} />}
               title="Accent color"
-              description="Controls focused buttons, active tabs, progress accents, and highlighted pills."
+              description="Choose the color for active navigation and watch progress."
             >
               <StudioSelectRoot value={preferences.accentColor} onValueChange={(value) => updatePreferences({ accentColor: value as StudioAccentColor })}>
                 <StudioSelectTrigger>
@@ -195,7 +197,7 @@ export const StudioSettingsPage: React.FC = () => {
                 </StudioSelectTrigger>
                 <StudioSelectContent>
                   {accentOptions.map(option => (
-                    <StudioSelectItem key={option.value} value={option.value}>{option.label}</StudioSelectItem>
+                    <StudioSelectItem key={option.value} value={option.value}>{tube && option.value === 'default' ? 'Tube red' : option.label}</StudioSelectItem>
                   ))}
                 </StudioSelectContent>
               </StudioSelectRoot>
@@ -204,7 +206,7 @@ export const StudioSettingsPage: React.FC = () => {
             <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
               title="Glass strength"
-              description="Keeps glass selective: header, controls, drawers, and important buttons only."
+              description="Adjust the blur behind floating controls and navigation."
             >
               <StudioSelectRoot value={preferences.glassIntensity} onValueChange={(value) => updatePreferences({ glassIntensity: value as StudioGlassIntensity })}>
                 <StudioSelectTrigger>
@@ -221,7 +223,7 @@ export const StudioSettingsPage: React.FC = () => {
             <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
               title="Glass refraction"
-              description="Controls the edge-bending effect on Studio glass surfaces like the nav and search bar."
+              description={tube ? 'Adjust the highlights along glass edges.' : 'Controls the edge effect on Studio navigation and search.'}
             >
               <StudioSelectRoot value={preferences.glassRefraction} onValueChange={(value) => updatePreferences({ glassRefraction: value as StudioGlassRefraction })}>
                 <StudioSelectTrigger>
@@ -237,8 +239,8 @@ export const StudioSettingsPage: React.FC = () => {
 
             <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
-              title="Poster density"
-              description="Compact mode fits more posters per row while keeping the same card component."
+              title={tube ? 'Feed density' : 'Poster density'}
+              description="Compact mode fits more titles per row on larger screens."
             >
               <StudioSelectRoot value={preferences.posterDensity} onValueChange={(value) => updatePreferences({ posterDensity: value as StudioPosterDensity })}>
                 <StudioSelectTrigger>
@@ -256,7 +258,7 @@ export const StudioSettingsPage: React.FC = () => {
 
         <StudioTabsContent value="player">
           <StudioSurface className="p-5 md:p-7">
-            <PreferenceRow
+            {!tube && <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
               title="Player chrome"
               description="Controls the unified player overlay. Studio uses smaller glass controls while Classic keeps the older labeled toolbar."
@@ -271,12 +273,12 @@ export const StudioSettingsPage: React.FC = () => {
                   ))}
                 </StudioSelectContent>
               </StudioSelectRoot>
-            </PreferenceRow>
+            </PreferenceRow>}
 
             <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
               title="Control size"
-              description="Compact keeps the player closer to Shuttle-style icon controls. Comfortable gives controls more hit area."
+              description="Choose smaller icons or larger touch targets."
             >
               <StudioSelectRoot value={preferences.playerControlDensity} onValueChange={(value) => updatePreferences({ playerControlDensity: value as StudioPlayerControlDensity })}>
                 <StudioSelectTrigger>
@@ -293,7 +295,7 @@ export const StudioSettingsPage: React.FC = () => {
             <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
               title="Control labels"
-              description="Shows short text labels beside player icons. Keep this off for the cleanest Studio player."
+              description="Shows short text labels beside player icons."
             >
               <StudioSwitch checked={preferences.playerControlLabels} onCheckedChange={(checked) => updatePreferences({ playerControlLabels: checked })} />
             </PreferenceRow>
@@ -301,7 +303,7 @@ export const StudioSettingsPage: React.FC = () => {
             <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
               title="Auto-hide controls"
-              description="Fades Studio player controls until hover or focus so embeds stay visually clean."
+              description="Fades player controls until hover or focus so embeds stay visually clean."
             >
               <StudioSwitch checked={preferences.playerAutoHideControls} onCheckedChange={(checked) => updatePreferences({ playerAutoHideControls: checked })} />
             </PreferenceRow>
@@ -310,7 +312,7 @@ export const StudioSettingsPage: React.FC = () => {
 
         <StudioTabsContent value="performance">
           <StudioSurface className="p-5 md:p-7">
-            <PreferenceRow
+            {!tube && <><PreferenceRow
               icon={<Zap size={18} />}
               title="Smooth scrolling"
               description="Enables the Studio smooth-scroll layer. It stays off inside drawers, overlays, and the player."
@@ -324,7 +326,7 @@ export const StudioSettingsPage: React.FC = () => {
               description="Autoplays a muted trailer layer in the Studio hero when a trailer is available. Turn it off for a calmer home."
             >
               <StudioSwitch checked={preferences.heroPreviewMotion} onCheckedChange={(checked) => updatePreferences({ heroPreviewMotion: checked })} />
-            </PreferenceRow>
+            </PreferenceRow></>}
 
             <PreferenceRow
               icon={<Zap size={18} />}
@@ -343,7 +345,7 @@ export const StudioSettingsPage: React.FC = () => {
               <PreferenceRow
                 icon={<ShieldCheck size={18} />}
                 title="Streaming access"
-                description={canStream ? 'Your account can open player surfaces and continue-watching actions.' : 'An admin has disabled streaming for this account. Studio removes play controls and blocks player access.'}
+                description={canStream ? 'Your account can open player surfaces and continue-watching actions.' : 'An admin has disabled streaming for this account. Play controls are unavailable.'}
               >
                 <span className={`rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] ${canStream ? 'border-green-500/20 bg-green-500/10 text-green-300' : 'border-red-500/20 bg-red-500/10 text-red-300'}`}>
                   {canStream ? 'Allowed' : 'Blocked'}
@@ -422,7 +424,7 @@ export const StudioSettingsPage: React.FC = () => {
                 </StudioButton>
               </div>
               <p className="mt-5 text-sm leading-6 text-white/44">
-                Export includes cloud watch history and Studio preferences. Clearing history also resets active Wrapped session state.
+                Export includes cloud watch history and interface preferences. Clearing history also resets active Wrapped session state.
               </p>
             </StudioSurface>
           </div>

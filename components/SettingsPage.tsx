@@ -210,11 +210,11 @@ export const SettingsPage: React.FC = () => {
                                 <div>
                                     <h3 className="text-base font-bold text-white tracking-tight">Interface</h3>
                                     <p className="text-sm text-zinc-500 mt-1 leading-relaxed">
-                                        Keep Classic unchanged or switch to the separate Studio layout inspired by cinematic drawer-first browsing.
+                                        Choose Classic, cinematic Studio, or Tube Glass with a widescreen feed.
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex p-1.5 bg-black/40 backdrop-blur-xl rounded-full border border-white/5 z-10 shadow-2xl relative">
+                            <div className="flex shrink-0 flex-wrap p-1.5 bg-black/40 backdrop-blur-xl rounded-full border border-white/5 z-10 shadow-2xl relative">
                                 <button
                                     onClick={() => setLayoutMode('classic')}
                                     className={`px-6 py-2 rounded-full text-xs uppercase tracking-widest font-bold transition-all duration-300 ${
@@ -235,6 +235,7 @@ export const SettingsPage: React.FC = () => {
                                 >
                                     Studio
                                 </button>
+                                <button onClick={() => setLayoutMode('tube')} className="rounded-full px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-white/10">Tube Glass</button>
                             </div>
                         </section>
 

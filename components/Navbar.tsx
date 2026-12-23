@@ -6,7 +6,6 @@ import {
   Clapperboard, // Movies
   MonitorPlay, // Series
   Zap, // Latest (replaced Sparkles)
-  Bookmark, // My List
   Settings,
   Bot, // AI/Bot placeholder if needed in future
   FlaskConical,
@@ -51,7 +50,6 @@ const NAV_ICONS: Record<NavItem, React.ElementType> = {
   [NavItem.ASIAN_DRAMA]: Drama,
   [NavItem.FOR_YOU]: Zap,
   [NavItem.CURATOR]: FlaskConical,
-  [NavItem.MY_LIST]: Bookmark,
   [NavItem.SETTINGS]: Settings,
   [NavItem.PROFILE]: User,
   [NavItem.ADMIN]: Shield,

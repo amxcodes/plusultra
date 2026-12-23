@@ -107,7 +107,7 @@ export const StudioProfilePage: React.FC<StudioProfilePageProps> = ({ userId, on
             <div className="min-w-0">
               <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/42 px-3 py-1 text-xs font-bold uppercase text-white/45">
                 <Users size={13} />
-                Studio profile
+                {isOwnProfile ? 'Your profile' : 'Profile'}
               </div>
               <h1 className="break-words text-4xl font-black tracking-tight text-white md:text-5xl">{profile.username}</h1>
               <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold text-white/42">

@@ -265,7 +265,7 @@ export const StudioPlaylistDetailPage: React.FC<StudioPlaylistDetailPageProps> =
               <Trash2 size={22} />
             </div>
             <h3 className="text-lg font-black text-white">Remove from playlist?</h3>
-            <p className="mt-2 text-sm leading-6 text-white/48">This title will be removed from this Studio playlist.</p>
+            <p className="mt-2 text-sm leading-6 text-white/48">This title will be removed from this playlist.</p>
             <div className="mt-5 flex gap-3">
               <StudioButton type="button" variant="ghost" className="flex-1" onClick={() => setRemoveTargetId(null)}>Cancel</StudioButton>
               <StudioButton type="button" variant="danger" className="flex-1" onClick={() => removeItem(removeTargetId)}>Remove</StudioButton>

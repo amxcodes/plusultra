@@ -13,6 +13,7 @@ import { trackAnalyticsEvent } from '../../../lib/analyticsEvents';
 interface StudioSearchPageProps {
   onClose: () => void;
   onMovieSelect: (movie: Movie) => void;
+  inline?: { query: string; setQuery: (value: string) => void; submitted: number; onPlay?: (movie: Movie) => void; onSave: (movie: Movie) => void };
 }
 
 type StudioSearchType = 'multi' | 'movie' | 'tv';
@@ -39,8 +40,10 @@ const glassTuning = (preferences: UiPreferences) => {
   return { ...intensity, ...refraction };
 };
 
-export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onMovieSelect }) => {
-  const [query, setQuery] = useState('');
+export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onMovieSelect, inline }) => {
+  const [localQuery, setLocalQuery] = useState('');
+  const query = inline ? inline.query : localQuery;
+  const setQuery = inline ? inline.setQuery : setLocalQuery;
   const [type, setType] = useState<StudioSearchType>('multi');
   const [results, setResults] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(false);
@@ -86,7 +89,7 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
               searchType: type,
               resultCount: nextResults.length,
               durationMs: Date.now() - startedAt,
-              surface: 'studio_overlay',
+              surface: inline ? 'tube_search' : 'studio_overlay',
             },
           });
         }
@@ -101,7 +104,7 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
               query: trimmed.slice(0, 120),
               searchType: type,
               durationMs: Date.now() - startedAt,
-              surface: 'studio_overlay',
+              surface: inline ? 'tube_search' : 'studio_overlay',
             },
           });
         }
@@ -128,13 +131,17 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
       payload: {
         query: next.slice(0, 120),
         searchType: type,
-        surface: 'studio_overlay',
+        surface: inline ? 'tube_search' : 'studio_overlay',
       },
     });
     const updated = [next, ...recents.filter(item => item.toLowerCase() !== next.toLowerCase())].slice(0, 6);
     setRecents(updated);
     localStorage.setItem('studioRecentSearches', JSON.stringify(updated));
   };
+
+  useEffect(() => {
+    if (inline?.submitted) commitQuery(query);
+  }, [inline?.submitted]);
 
   const selectMovie = (movie: Movie) => {
     setSelectingId(movie.id);
@@ -148,12 +155,28 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
         query: query.trim().slice(0, 120),
         title: movie.title,
         resultMediaType: movie.mediaType || 'movie',
-        surface: 'studio_overlay',
+        surface: inline ? 'tube_search' : 'studio_overlay',
       },
       flush: true,
     });
+    if (inline) setSelectingId(null);
     onMovieSelect(movie);
   };
+
+  if (inline) return <section aria-label="Search results">
+    <div className="tube-chips">
+      {searchTabs.map(tab => <button key={tab.value} aria-pressed={tab.value === type} onClick={() => setType(tab.value)}>{tab.label}</button>)}
+    </div>
+    {!hasQuery ? <div className="tube-suggestions">
+      {recents.length > 0 && <><h2>Recent searches</h2>{recents.map(item => <button key={item} onClick={() => commitQuery(item)}><Search size={17} />{item}</button>)}</>}
+      <h2>Explore</h2>{quickTags.map(item => <button key={item} onClick={() => commitQuery(item)}><Search size={17} />{item}</button>)}
+    </div> : <div aria-live="polite" className="tube-list">
+      {query.trim().length < 2 ? <p>Type at least two characters to search.</p>
+        : loading || query !== debouncedQuery ? <p>Searching…</p>
+        : results.length ? results.map(movie => <StudioMediaCard key={movie.mediaType + '-' + movie.id} movie={movie} onSelect={selectMovie} onPlay={inline.onPlay} onAddToPlaylist={inline.onSave} />)
+        : <p>No results for “{query}”. Try another title.</p>}
+    </div>}
+  </section>;
 
   return (
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/72 p-3 text-white backdrop-blur-md md:p-6">

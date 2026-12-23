@@ -3,6 +3,8 @@ import { BookmarkPlus, Play } from 'lucide-react';
 import { Movie } from '../../../types';
 import { cn } from '../../../lib/utils';
 import { StudioBadge } from '../system/StudioBadge';
+import { useTubeLayout } from '../system/StudioThemeProvider';
+import { TubeCard } from '../../tube/TubeCard';
 
 interface StudioMediaCardProps {
   movie: Movie;
@@ -24,6 +26,7 @@ const getScoreLabel = (score: number) => {
 };
 
 const StudioMediaCardComponent: React.FC<StudioMediaCardProps> = ({ movie, onSelect, onPlay, onAddToPlaylist, variant = 'poster' }) => {
+  if (useTubeLayout()) return <TubeCard movie={movie} onSelect={onSelect} onPlay={onPlay} onAddToPlaylist={onAddToPlaylist} />;
   const image = getImage(movie, variant);
   const progress = typeof movie.progress === 'number'
     ? Math.min(Math.max(movie.progress > 1 ? movie.progress / 100 : movie.progress, 0), 1)

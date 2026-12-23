@@ -133,7 +133,7 @@ export const MobileSettingsPage: React.FC = () => {
                                 </div>
                                 <div className="flex-1">
                                     <h3 className="text-sm font-bold text-white mb-1">Interface</h3>
-                                    <p className="text-[11px] text-zinc-500 leading-relaxed">Switch between Classic and the separate Studio layout.</p>
+                                    <p className="text-[11px] text-zinc-500 leading-relaxed">Choose your browsing layout.</p>
                                 </div>
                             </div>
                             <div className="mt-4 flex p-1 bg-black/40 backdrop-blur-2xl rounded-full border border-white/5">
@@ -157,6 +157,7 @@ export const MobileSettingsPage: React.FC = () => {
                                 >
                                     Studio
                                 </button>
+                                <button onClick={() => setLayoutMode('tube')} className="flex-1 rounded-full py-2.5 text-[11px] font-bold text-zinc-300">Tube Glass</button>
                             </div>
                         </div>
 

@@ -216,7 +216,7 @@ export const StudioSportsPage: React.FC<StudioSportsPageProps> = ({ canStream = 
               Live coverage
             </div>
             <p className="text-sm leading-6 text-[var(--studio-muted)]">
-            Browse live events in Studio mode. Selecting a feed opens a dedicated player layer, separate from the page.
+            Choose a live event to watch the broadcast.
             </p>
             {!canStream && (
               <p className="mt-3 inline-flex rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200">

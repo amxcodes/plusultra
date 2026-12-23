@@ -9,12 +9,14 @@ interface PlayerPageProps {
     movie: Movie;
     season?: number;
     episode?: number;
+    tube?: boolean;
+    reduceMotion?: boolean;
     onBack: () => void;
     onPlayEpisode?: (season: number, episode: number) => void;
     offlinePlaybackUrl?: string | null;
 }
 
-export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, season = 1, episode = 1, onBack, onPlayEpisode, offlinePlaybackUrl = null }) => {
+export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, tube, reduceMotion, season = 1, episode = 1, onBack, onPlayEpisode, offlinePlaybackUrl = null }) => {
     const [isExiting, setIsExiting] = useState(false);
     const exitTimerRef = useRef<number | null>(null);
 
@@ -27,8 +29,8 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, season = 1, episo
     const handleExit = () => {
         if (isExiting) return;
         setIsExiting(true);
-        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        exitTimerRef.current = window.setTimeout(onBack, reduceMotion ? 0 : 180);
+        const skipMotion = reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        exitTimerRef.current = window.setTimeout(onBack, skipMotion ? 0 : 180);
     };
 
     const getOfflineStorageKey = (targetUrl: string) => {
@@ -47,7 +49,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, season = 1, episo
 
     return (
         <div
-            className={`fixed inset-0 z-[100] bg-black transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${isExiting ? 'pointer-events-none translate-y-1 opacity-0 duration-[180ms] ease-in' : 'translate-y-0 opacity-100'}`}
+            className={`${tube ? 'tube-player' : ''} fixed inset-0 z-[100] bg-black transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${isExiting ? 'pointer-events-none translate-y-1 opacity-0 duration-[180ms] ease-in' : 'translate-y-0 opacity-100'}`}
             aria-busy={isExiting}
         >
             {/* Back Button */}
@@ -58,7 +60,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, season = 1, episo
                 aria-label="Exit player"
             >
                 <ChevronLeft size={15} />
-                Exit
+                {tube ? <span>{movie.title}{movie.mediaType === 'tv' && ` · S${season} E${episode}`}</span> : 'Exit'}
             </button>
 
             {/* Player Container */}

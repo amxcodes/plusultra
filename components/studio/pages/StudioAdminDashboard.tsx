@@ -576,7 +576,7 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
         <StudioSurface glass elevated className="mx-auto max-w-xl p-8 text-center">
           <ShieldCheck className="mx-auto text-white/45" size={34} />
           <h1 className="mt-4 text-3xl font-black">Admin access required</h1>
-          <p className="mt-2 text-sm text-white/55">This Studio control surface is available to administrators only.</p>
+          <p className="mt-2 text-sm text-white/55">Only administrators can open this page.</p>
         </StudioSurface>
       </main>
     );

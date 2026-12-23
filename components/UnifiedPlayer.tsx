@@ -1089,7 +1089,7 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
         popout.focus();
     };
 
-    const useStudioChrome = uiPreferences.playerChrome === 'studio' || uiPreferences.layoutMode === 'studio';
+    const useStudioChrome = uiPreferences.playerChrome === 'studio' || uiPreferences.layoutMode !== 'classic';
     const compactControls = uiPreferences.playerControlDensity === 'compact';
     const showControlLabels = !useStudioChrome || uiPreferences.playerControlLabels;
     const controlIconSize = compactControls ? 16 : 18;
@@ -1155,7 +1155,7 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
 
 
 
-            {useStudioChrome && (
+            {useStudioChrome && uiPreferences.layoutMode !== 'tube' && (
                 <div className={`pointer-events-none absolute left-3 top-3 z-50 max-w-[min(680px,calc(100%-13rem))] transition-opacity duration-200 ${uiPreferences.playerAutoHideControls ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' : 'opacity-100'}`}>
                     <div className="studio-control-glass line-clamp-1 min-h-11 rounded-full px-4 py-2.5 text-sm font-bold text-white/86 sm:min-h-12 sm:px-5 sm:py-3">
                         {title || tmdbId}
@@ -1165,7 +1165,7 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
             )}
 
             {/* Controls Overlay (Top Right) */}
-            <div className={toolbarClassName}>
+            <div className={`player-toolbar ${toolbarClassName}`}>
                 {mediaType === 'tv' && onPlayEpisode && (
                     <div className="relative" id="episode-picker" ref={episodePickerRef}>
                         <button

@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BookmarkPlus } from 'lucide-react';
 import { Movie, Playlist } from '../types';
 import { useAuth } from '../lib/AuthContext';
-import { useMyList } from '../hooks/useMyList';
 import {
     CuratorFeedbackType,
     CuratorMemory,
@@ -15,6 +14,7 @@ import {
 } from '../services/CuratorService';
 
 interface CuratorLabPageProps {
+    onAddToPlaylist: (movie: Movie) => void;
     onMovieSelect?: (movie: Movie) => void;
     onPlaylistSelect?: (playlist: Playlist) => void;
 }
@@ -43,9 +43,8 @@ const getPromptFallback = (mode: CuratorMode, context: CuratorUserContext | null
         : 'Find me something to watch';
 };
 
-export const CuratorLabPage: React.FC<CuratorLabPageProps> = ({ onMovieSelect, onPlaylistSelect }) => {
+export const CuratorLabPage: React.FC<CuratorLabPageProps> = ({ onMovieSelect, onPlaylistSelect, onAddToPlaylist }) => {
     const { user } = useAuth();
-    const { addToList, isInList } = useMyList();
     const [mode, setMode] = useState<CuratorMode>('pick');
     const [prompt, setPrompt] = useState('');
     const [selectedChips, setSelectedChips] = useState<string[]>([]);
@@ -278,18 +277,6 @@ export const CuratorLabPage: React.FC<CuratorLabPageProps> = ({ onMovieSelect, o
         }
     };
 
-    const handleSaveForLater = async () => {
-        if (!currentPick) return;
-
-        try {
-            await addToList(currentPick);
-            setStatusMessage(`Saved "${currentPick.title}" to My List.`);
-        } catch (error) {
-            console.error('Save for later failed:', error);
-            setStatusMessage('Could not save this pick to My List.');
-        }
-    };
-
     const handleRedoDraft = async () => {
         const nextVariant = playlistVariant + 1;
         setPlaylistVariant(nextVariant);
@@ -371,12 +358,11 @@ export const CuratorLabPage: React.FC<CuratorLabPageProps> = ({ onMovieSelect, o
                                     </div>
 
                                     <button
-                                        onClick={() => void handleSaveForLater()}
-                                        disabled={isInList(currentPick.id)}
+                                        onClick={() => onAddToPlaylist(currentPick)}
                                         className="w-full flex items-center justify-center gap-2 py-3 rounded-[16px] md:rounded-[20px] bg-gradient-to-b from-white/10 to-white/5 border border-white/10 text-white shadow-[0_4px_12px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.1)] text-[9px] md:text-xs font-bold uppercase tracking-wider hover:from-white/15 hover:to-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <BookmarkPlus size={15} strokeWidth={1.5} />
-                                        {isInList(currentPick.id) ? 'Already In My List' : 'Save For Later'}
+                                        Save to playlist
                                     </button>
                                 </div>
                             </div>

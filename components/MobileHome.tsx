@@ -6,7 +6,6 @@ import { MobileRow } from './MobileRow';
 import { PlaylistRow } from './PlaylistRow';
 import { requests } from '../services/tmdb';
 import type { CountryTrailerGroup } from '../services/latestTrailers';
-import { LibraryBig } from 'lucide-react';
 import { LatestTrailersByCountrySection } from './LatestTrailersByCountrySection';
 
 interface MobileHomeProps {
@@ -16,7 +15,6 @@ interface MobileHomeProps {
     communityTrending: Movie[];
     latestTrailerGroups: CountryTrailerGroup[];
     continueWatching: Movie[];
-    myList: Movie[];
     activeTab: NavItem;
     viewAllCategory: any; // Using exact type from App used is complex, any for simplicity in this separation
     onPlay: (movie: Movie) => void;
@@ -34,7 +32,6 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
     communityTrending,
     latestTrailerGroups,
     continueWatching,
-    myList,
     activeTab,
     viewAllCategory,
     onPlay,
@@ -135,35 +132,11 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
         </div>
     );
 
-    // Simplified My List for Mobile
-    const renderMyList = () => (
-        <div className="px-4 pt-20 pb-24">
-            <h2 className="text-xl font-bold mb-4">My List</h2>
-            {myList.length > 0 ? (
-                <div className="grid grid-cols-3 gap-3">
-                    {myList.map(movie => (
-                        <div key={movie.id} onClick={() => onMovieSelect(movie)} className="cursor-pointer">
-                            <div className="aspect-[2/3] relative rounded-lg overflow-hidden bg-zinc-800">
-                                <img src={movie.imageUrl} alt={movie.title} className="w-full h-full object-cover" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <div className="flex flex-col items-center justify-center py-20 text-center opacity-50">
-                    <LibraryBig size={40} className="text-zinc-500 mb-4" />
-                    <p className="text-sm text-zinc-400">Your list is empty.</p>
-                </div>
-            )}
-        </div>
-    );
-
     return (
         <div className="min-h-screen bg-[#0f1014] text-white">
             {activeTab === NavItem.DASHBOARD && !viewAllCategory && renderDashboard()}
             {activeTab === NavItem.MOVIES && !viewAllCategory && renderMoviesOnly()}
             {activeTab === NavItem.SERIES && !viewAllCategory && renderSeriesOnly()}
-            {activeTab === NavItem.MY_LIST && renderMyList()}
             {/* Other tabs handled by main App conditional rendering for now if they are shared components like ProfilePage */}
         </div>
     );

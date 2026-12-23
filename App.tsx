@@ -7,7 +7,6 @@ import { AnimePage } from './components/AnimePage';
 import { Row } from './components/Row';
 import { HeroMovie, Movie, NavItem, Notification, Playlist } from './types';
 import { TmdbService, requests } from './services/tmdb';
-import { useMyList } from './hooks/useMyList';
 import { useWatchHistory } from './components/useWatchHistory';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -18,7 +17,6 @@ import { ForYouPage } from './components/ForYouPage';
 
 import { Footer } from './components/Footer';
 import { SettingsPage } from './components/SettingsPage';
-import { LibraryBig } from 'lucide-react';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { AuthPage } from './components/AuthPage';
 import { ProfilePage } from './components/ProfilePage';
@@ -251,7 +249,6 @@ function StreamApp() {
   const [featuredPlaylists, setFeaturedPlaylists] = useState<Playlist[]>([]);
   const [communityTrending, setCommunityTrending] = useState<Movie[]>([]);
   const [latestTrailerGroups, setLatestTrailerGroups] = useState<CountryTrailerGroup[]>([]);
-  const { list: myList } = useMyList();
   const { getContinueWatching } = useWatchHistory();
   const [continueWatching, setContinueWatching] = useState<Movie[]>([]);
 
@@ -261,7 +258,7 @@ function StreamApp() {
 
     const loadData = async () => {
       // 1. Hero Data - Load basic info immediately, details in background
-      const trending = await TmdbService.getTrending();
+      const trending = uiPreferences.layoutMode === 'tube' ? [] : await TmdbService.getTrending();
       if (trending.length > 0) {
         const random = trending[Math.floor(Math.random() * trending.length)];
 
@@ -313,7 +310,7 @@ function StreamApp() {
       }
     };
     loadData();
-  }, [loading, user?.id]);
+  }, [loading, user?.id, uiPreferences.layoutMode]);
 
   useEffect(() => {
     if (loading) return;
@@ -343,7 +340,7 @@ function StreamApp() {
 
   // Hydrate Continue Watching from History
   useEffect(() => {
-    if (activeTab === NavItem.DASHBOARD) {
+    if (activeTab === NavItem.DASHBOARD || uiPreferences.layoutMode === 'tube') {
       const items = getContinueWatching();
       const mappedItems = items.map(item => {
         // Calculate progress with fallback for unknown durations
@@ -380,7 +377,7 @@ function StreamApp() {
       });
       setContinueWatching(mappedItems);
     }
-  }, [getContinueWatching, activeTab]);
+  }, [getContinueWatching, activeTab, uiPreferences.layoutMode]);
 
   // Player State
   const [playerState, setPlayerState] = useState<PlayerState | null>(null);
@@ -424,7 +421,6 @@ function StreamApp() {
           nextMode = 'settings';
           break;
         case NavItem.PLAYLISTS:
-        case NavItem.MY_LIST:
           nextMode = 'library';
           break;
         case NavItem.ACTIVITY:
@@ -467,7 +463,7 @@ function StreamApp() {
   });
 
   const applySnapshot = (snapshot: NavigationSnapshot) => {
-    setActiveTab(snapshot.activeTab);
+    setActiveTab(Object.values(NavItem).includes(snapshot.activeTab) ? snapshot.activeTab : NavItem.DASHBOARD);
     setIsSearchOpen(snapshot.isSearchOpen);
     setIsMobileMenuOpen(snapshot.isMobileMenuOpen);
     setSelectedMovie(snapshot.selectedMovie);
@@ -870,20 +866,22 @@ function StreamApp() {
     }
   };
 
-  if (guestToken) {
-    return <GuestAccessPage token={guestToken} />;
-  }
-
-  if (loading) return <div className="min-h-screen bg-[#0f1014] flex items-center justify-center text-white">Loading...</div>;
-  if (!user) return <AuthPage />;
-  if (guestExpired) {
-    return <GuestExpiredPage profile={profile} onSignOut={signOut} />;
+  const tube = uiPreferences.layoutMode === 'tube';
+  if (guestToken || loading || !user || guestExpired) {
+    const page = guestToken ? <GuestAccessPage token={guestToken} />
+      : loading ? <div className="min-h-screen bg-[#0f1014] flex items-center justify-center text-white" role="status">Loading…</div>
+      : !user ? <AuthPage /> : <GuestExpiredPage profile={profile} onSignOut={signOut} />;
+    return tube ? <StudioThemeProvider><div className="tube-access">
+      <div className="tube-brand"><span aria-hidden="true" />Plus Ultra</div>{page}
+    </div></StudioThemeProvider> : page;
   }
 
   // Render Player Page if active AND user has streaming permission
   if (playerState && canStream) {
     const playerPage = (
       <PlayerPage
+        tube={tube}
+        reduceMotion={uiPreferences.reduceMotion}
         movie={playerState.movie}
         season={playerState.season}
         episode={playerState.episode}
@@ -898,16 +896,19 @@ function StreamApp() {
       />
     );
 
-    if (uiPreferences.layoutMode === 'studio') {
+    if (tube || uiPreferences.layoutMode === 'studio') {
       return <StudioThemeProvider>{playerPage}</StudioThemeProvider>;
     }
 
     return playerPage;
   }
 
-  if (uiPreferences.layoutMode === 'studio') {
+  if (tube || uiPreferences.layoutMode === 'studio') {
     return (
       <StudioShell
+        offlineDownloads={selectedOfflineDownloads}
+        onPlayOffline={handlePlayOffline}
+        onPlaylistBack={() => navigateBack(buildSnapshot({ selectedPlaylistId: undefined }))}
         activeTab={activeTab}
         setActiveTab={handleTabChange}
         isSearchOpen={isSearchOpen}
@@ -931,7 +932,6 @@ function StreamApp() {
         communityTrending={communityTrending}
         latestTrailerGroups={latestTrailerGroups}
         continueWatching={continueWatching}
-        myList={myList}
         canStream={canStream}
         profile={profile}
         messageUnreadCount={messageUnreadCount}
@@ -1031,7 +1031,7 @@ function StreamApp() {
             {/* Desktop: pl-10 (Strict Original) | Mobile: px-0 (MobileHome handles padding) */}
             <div className={`${activeTab === NavItem.DASHBOARD && !viewAllCategory && !selectedPlaylistId ? '-mt-32' : (activeTab === NavItem.NEWS ? '' : activeTab === NavItem.MESSAGES ? 'pt-0 md:pt-4 md:h-[calc(100dvh-1rem)] md:overflow-hidden' : 'pt-0 md:pt-20')} relative z-20 px-0 md:pl-10 md:pr-0 space-y-2`}>
 
-              {/* MOBILE HOME VIEW (Handles Dashboard, Movies, Series) - My List moved to separate view */}
+              {/* MOBILE HOME VIEW (Handles Dashboard, Movies, Series) */}
               {!viewAllCategory && !selectedPlaylistId && [NavItem.DASHBOARD, NavItem.MOVIES, NavItem.SERIES].includes(activeTab) && (
                 <div className="md:hidden">
                   <MobileHome
@@ -1041,7 +1041,6 @@ function StreamApp() {
                     communityTrending={communityTrending}
                     latestTrailerGroups={latestTrailerGroups}
                     continueWatching={continueWatching}
-                    myList={myList}
                     activeTab={activeTab}
                     viewAllCategory={viewAllCategory}
                     onPlay={(m) => handlePlay(m)}
@@ -1194,50 +1193,12 @@ function StreamApp() {
               {/* CURATOR LAB VIEW */}
               {activeTab === NavItem.CURATOR && (
                 <CuratorLabPage
+                  onAddToPlaylist={openPlaylistModal}
                   onMovieSelect={handleMovieSelect}
                   onPlaylistSelect={handlePlaylistSelect}
                 />
               )}
 
-
-              {/* MY LIST VIEW */}
-              {activeTab === NavItem.MY_LIST && (
-                <>
-                  <div className="hidden md:block px-12">
-                    <h2 className="text-2xl font-bold mb-8">My List</h2>
-                    {myList.length > 0 ? (
-                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                        {myList.map(movie => (
-                          <div key={movie.id} onClick={() => handleMovieSelect(movie)} className="cursor-pointer hover:scale-105 transition-transform">
-                            <div className="aspect-[2/3] relative rounded-lg overflow-hidden">
-                              <img src={movie.imageUrl} alt={movie.title} className="w-full h-full object-cover" />
-                            </div>
-                            <p className="mt-2 text-sm text-gray-300 truncate">{movie.title}</p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center py-20 text-center opacity-50">
-                        <div className="bg-zinc-900 p-6 rounded-full mb-4">
-                          <LibraryBig size={48} className="text-zinc-500" />
-                        </div>
-                        <h3 className="text-xl font-bold text-white mb-2">Your list is empty</h3>
-                        <p className="text-zinc-500 max-w-md">
-                          Movies and TV shows you add to your list will appear here.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  <div className="md:hidden">
-                    <MobileViewAllPage
-                      title="My List"
-                      initialMovies={myList}
-                      onBack={() => navigateBack(buildSnapshot({ activeTab: NavItem.DASHBOARD }))}
-                      onMovieSelect={handleMovieSelect}
-                    />
-                  </div>
-                </>
-              )}
 
               {/* SETTINGS VIEW */}
               {activeTab === NavItem.SETTINGS && (

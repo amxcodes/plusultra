@@ -140,7 +140,6 @@ export enum NavItem {
   ASIAN_DRAMA = 'Asian Drama',
   FOR_YOU = 'For You',
   CURATOR = 'Curator Lab',
-  MY_LIST = 'My List',
   SETTINGS = 'Settings',
   PROFILE = 'Profile',
   ADMIN = 'Admin',

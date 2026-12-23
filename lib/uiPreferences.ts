@@ -1,4 +1,4 @@
-export type StudioLayoutMode = 'classic' | 'studio';
+export type StudioLayoutMode = 'classic' | 'studio' | 'tube';
 export type StudioAccentColor = 'default' | 'purple' | 'blue' | 'red' | 'green' | 'orange' | 'pink' | 'cyan';
 export type StudioGlassIntensity = 'subtle' | 'standard' | 'strong';
 export type StudioGlassRefraction = 'calm' | 'balanced' | 'deep';
