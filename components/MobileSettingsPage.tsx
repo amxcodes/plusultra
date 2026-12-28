@@ -155,7 +155,7 @@ export const MobileSettingsPage: React.FC = () => {
                                             : 'bg-transparent text-zinc-500 hover:text-zinc-300 border border-transparent'
                                     }`}
                                 >
-                                    Studio
+                                    Glass (default)
                                 </button>
                                 <button onClick={() => setLayoutMode('tube')} className="flex-1 rounded-full py-2.5 text-[11px] font-bold text-zinc-300">Tube Glass</button>
                             </div>

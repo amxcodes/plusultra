@@ -12,7 +12,7 @@ import { usePlayerProviders } from '../hooks/usePlayerProviders';
 import { StreamDownloadPanel } from './StreamDownloadPanel';
 import { getTrackingContext } from '../lib/activityTracking';
 import { useAuth } from '../lib/AuthContext';
-import { withTrustedPopup } from '../lib/popupGuard';
+import { createPortal } from 'react-dom';
 import { getUiPreferences, subscribeToUiPreferences, UiPreferences } from '../lib/uiPreferences';
 import { trackAnalyticsEvent } from '../lib/analyticsEvents';
 
@@ -113,9 +113,9 @@ const getEmbedSandboxPolicy = (provider: PlayerProviderAdapter) => (
     requiresStrictEmbedSandbox(provider) ? EMBED_SANDBOX_POLICY : undefined
 );
 
-const buildIframeSandboxAttribute = (sandboxPolicy?: string) => (
-    sandboxPolicy ? ` sandbox="${escapeHtml(sandboxPolicy)}"` : ''
-);
+type PipWindow = Window & {
+    documentPictureInPicture?: { requestWindow: (size: { width: number; height: number }) => Promise<Window> };
+};
 
 export const UnifiedPlayer: React.FC<UnifiedPlayerProps> = ({
     tmdbId,
@@ -234,7 +234,12 @@ export const UnifiedPlayer: React.FC<UnifiedPlayerProps> = ({
     const { updateProgress } = useWatchHistory();
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const playerShellRef = useRef<HTMLDivElement>(null);
-    const popoutWindowRef = useRef<Window | null>(null);
+    const [pip, setPip] = useState<Window | null>(null);
+    const pipRequest = useRef(0);
+    useEffect(() => () => {
+        pipRequest.current++;
+        pip?.close();
+    }, [pip]);
     const compactPlayerActiveRef = useRef(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isCompactPlayer, setIsCompactPlayer] = useState(false);
@@ -867,11 +872,10 @@ export const UnifiedPlayer: React.FC<UnifiedPlayerProps> = ({
             }
         };
 
-        window.addEventListener("message", handleMessage);
-        return () => window.removeEventListener("message", handleMessage);
-    }, [currentProvider.id, currentEmbedUrl, isProviderReady, tmdbId, mediaType, season, episode, title, posterUrl, voteAverage, backdropUrl, episodeImage, currentEpisodeImage, currentMovieBackdrop]);
-
-
+        const target = pip || window;
+        target.addEventListener("message", handleMessage);
+        return () => target.removeEventListener("message", handleMessage);
+    }, [pip, currentProvider.id, currentEmbedUrl, isProviderReady, tmdbId, mediaType, season, episode, title, posterUrl, voteAverage, backdropUrl, episodeImage, currentEpisodeImage, currentMovieBackdrop]);
 
     // Robust progress tracking - Polls actual video position
     useEffect(() => {
@@ -1031,65 +1035,29 @@ export const UnifiedPlayer: React.FC<UnifiedPlayerProps> = ({
             return;
         }
 
-        if (currentProvider.renderMode === 'direct') {
-            const video = directVideoRef.current;
-            if (video && 'requestPictureInPicture' in video && !video.disablePictureInPicture) {
-                try {
-                    await video.requestPictureInPicture();
-                    trackPlayerEvent('player_control_used', { control: 'native_picture_in_picture' });
-                    return;
-                } catch (err) {
-                    console.warn('[UnifiedPlayer] Native PiP failed, opening popout window instead', err);
-                }
+        try {
+            if (pip) { pip.close(); setPip(null); return; }
+            if (currentProvider.renderMode === 'direct') {
+                if (document.pictureInPictureElement) await document.exitPictureInPicture();
+                else await directVideoRef.current?.requestPictureInPicture();
+                return;
             }
+            const request = ++pipRequest.current;
+            const next = await (window as PipWindow).documentPictureInPicture.requestWindow({ width: 540, height: 304 });
+            if (request !== pipRequest.current) { next.close(); return; }
+            next.document.body.style.cssText = 'margin:0;background:black;height:100dvh;overflow:hidden';
+            next.document.title = title;
+            next.addEventListener('pagehide', () => setPip(value => value === next ? null : value), { once: true });
+            setPip(next);
+        } catch {
+            setPopoutError('Picture-in-picture is unavailable. Try the in-app miniplayer.');
         }
-
-        const popoutUrl = currentProvider.renderMode === 'direct'
-            ? directSources[0]?.src
-            : currentEmbedUrl;
-
-        if (!popoutUrl) {
-            setPopoutError('No stream URL is ready yet.');
-            trackPlayerEvent('player_control_failed', { control: 'popout', reason: 'missing_url' }, { flush: true });
-            return;
-        }
-
-        const popout = withTrustedPopup(() => (
-            window.open('', `plusultra-popout-${playbackTargetKey}`, 'popup=yes,width=960,height=540,resizable=yes,noopener=no')
-        ));
-        if (!popout) {
-            setPopoutError('Popout was blocked by the browser.');
-            trackPlayerEvent('player_control_failed', { control: 'popout', reason: 'blocked' }, { flush: true });
-            return;
-        }
-
-        popoutWindowRef.current = popout;
-        trackPlayerEvent('player_control_used', { control: 'popout', mode: currentProvider.renderMode });
-        const popoutTitle = `${title || 'Plus Ultra Player'} - ${currentProvider.name}`;
-        const content = currentProvider.renderMode === 'direct'
-            ? `<video src="${escapeHtml(popoutUrl)}" controls autoplay playsinline style="width:100%;height:100%;background:#000;object-fit:contain"></video>`
-            : `<iframe src="${escapeHtml(popoutUrl)}" allowfullscreen allow="${escapeHtml(EMBED_ALLOW_POLICY)}" referrerpolicy="${escapeHtml(EMBED_REFERRER_POLICY)}"${buildIframeSandboxAttribute(embedSandboxPolicy)} style="width:100%;height:100%;border:0"></iframe>`;
-
-        popout.document.open();
-        popout.document.write(`<!doctype html>
-<html>
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${escapeHtml(popoutTitle)}</title>
-<meta name="referrer" content="no-referrer" />
-<style>
-html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: hidden; }
-</style>
-<script>window.opener = null;</script>
-</head>
-<body>${content}</body>
-</html>`);
-        popout.document.close();
-        popout.focus();
     };
 
-    const useStudioChrome = uiPreferences.playerChrome === 'studio' || uiPreferences.layoutMode !== 'classic';
+    useEffect(() => { if (currentProvider.renderMode === 'direct' && pip) pip.close(); }, [currentProvider.renderMode, pip]);
+    const canFloat = isDesktopRuntime || (currentProvider.renderMode === 'direct'
+        ? document.pictureInPictureEnabled : Boolean((window as PipWindow).documentPictureInPicture));
+    const useStudioChrome = uiPreferences.playerChrome === 'studio' || uiPreferences.layoutMode === 'tube';
     const compactControls = uiPreferences.playerControlDensity === 'compact';
     const showControlLabels = !useStudioChrome || uiPreferences.playerControlLabels;
     const controlIconSize = compactControls ? 16 : 18;
@@ -1112,8 +1080,29 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
         : 'fixed md:absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:translate-x-0 md:translate-y-0 md:left-auto md:top-full md:right-0 w-[90vw] md:w-80 mt-0 md:mt-2 bg-[#0f1014] md:bg-[#0f1014]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl p-2 animate-in fade-in zoom-in-95 duration-200 max-h-[60vh] md:max-h-[400px] overflow-y-auto custom-scrollbar flex flex-col gap-2 z-[70] md:z-[60]';
 
 
+    const embed = (
+                <iframe
+                    key={currentEmbedUrl || `${playbackTargetKey}:embed`}
+                    ref={iframeRef}
+                    src={currentEmbedUrl}
+                    style={{ border: 0, display: "block" }} width="100%"
+                    height="100%"
+                    allowFullScreen
+                    allow={EMBED_ALLOW_POLICY}
+                    className="w-full h-full border-none"
+                    title={`Player - ${provider}`}
+                    id="unified-iframe"
+                    onLoad={markProviderReady}
+                    onError={() => {
+                        trackPlayerEvent('provider_media_error', { source: 'iframe_error' }, { flush: true });
+                        finishProviderAttempt('iframe_error');
+                    }}
+                    referrerPolicy={EMBED_REFERRER_POLICY}
+                    sandbox={embedSandboxPolicy}
+                />
+    );
     return (
-        <div ref={playerShellRef} className="w-full h-full relative bg-black group">
+        <div ref={playerShellRef} data-compact-window={isCompactPlayer} className="w-full h-full relative bg-black group">
 
             {currentProvider.renderMode === 'direct' ? (
                 <DirectMediaPlayer
@@ -1130,32 +1119,13 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
                     progressContext={directProgressContext}
                 />
             ) : (
-                <iframe
-                    key={currentEmbedUrl || `${playbackTargetKey}:embed`}
-                    ref={iframeRef}
-                    src={currentEmbedUrl}
-                    width="100%"
-                    height="100%"
-                    allowFullScreen
-                    allow={EMBED_ALLOW_POLICY}
-                    className="w-full h-full border-none"
-                    title={`Player - ${provider}`}
-                    id="unified-iframe"
-                    onLoad={markProviderReady}
-                    onError={() => {
-                        trackPlayerEvent('provider_media_error', { source: 'iframe_error' }, { flush: true });
-                        finishProviderAttempt('iframe_error');
-                    }}
-                    referrerPolicy={EMBED_REFERRER_POLICY}
-                    sandbox={embedSandboxPolicy}
-                />
+                pip ? <>
+                    {createPortal(embed, pip.document.body)}
+                    <button className="w-full h-full text-white" onClick={handlePopout}>Return video to this page</button>
+                </> : embed
             )}
 
-
-
-
-
-            {useStudioChrome && uiPreferences.layoutMode !== 'tube' && (
+            {useStudioChrome && uiPreferences.layoutMode === 'classic' && (
                 <div className={`pointer-events-none absolute left-3 top-3 z-50 max-w-[min(680px,calc(100%-13rem))] transition-opacity duration-200 ${uiPreferences.playerAutoHideControls ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' : 'opacity-100'}`}>
                     <div className="studio-control-glass line-clamp-1 min-h-11 rounded-full px-4 py-2.5 text-sm font-bold text-white/86 sm:min-h-12 sm:px-5 sm:py-3">
                         {title || tmdbId}
@@ -1292,11 +1262,11 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
                     </div>
                 )}
 
-                {isDesktopRuntime && (
+                {canFloat && (
                     <button
                         onClick={handlePopout}
                         className={controlButtonClassName()}
-                        title={isDesktopRuntime ? (isCompactPlayer ? 'Restore player window' : 'Compact player window') : (currentProvider.renderMode === 'direct' ? 'Open picture-in-picture' : 'Open popout player')}
+                        title={isDesktopRuntime ? (isCompactPlayer ? 'Restore player window' : 'Compact player window') : (currentProvider.renderMode === 'direct' ? 'Open picture-in-picture' : pip ? 'Return video to this page' : 'Picture-in-picture (reloads embedded player)')}
                     >
                         <PictureInPicture2 size={controlIconSize} />
                         {showControlLabels && <span className="hidden text-sm font-medium md:inline">
@@ -1583,13 +1553,6 @@ html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: h
         </div>
     );
 };
-
-const escapeHtml = (value: string) => value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 
 // --- Helper Icon for Badges ---
 const LinkTypeBadge: React.FC<{ type: string }> = ({ type }) => {

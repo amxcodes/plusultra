@@ -584,37 +584,26 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
 
   return (
     <main className="min-h-screen px-4 pb-20 pt-24 text-white sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1580px] space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <div className="text-[10px] font-black uppercase tracking-[0.24em] text-white/32">Platform control</div>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-black tracking-tight md:text-3xl">Admin</h1>
-              <StatusPill tone={overallHealth === 'healthy' ? 'good' : overallHealth === 'down' ? 'bad' : 'warn'}>{overallHealth}</StatusPill>
-            </div>
+      <StudioTabsRoot className="admin-workspace mx-auto max-w-[1580px] space-y-4" value={activeTab} onValueChange={value => setActiveTab(value as AdminTab)}>
+        <header className="admin-head">
+          <div className="tube-heading"><h1>Admin</h1>
+            <StatusPill tone={overallHealth === 'healthy' ? 'good' : overallHealth === 'down' ? 'bad' : 'warn'}>{overallHealth}</StatusPill>
+            <button className="tube-action ml-auto" disabled={refreshing} onClick={() => loadAllData(true)}><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Refresh</button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <CompactMetric label="Users" value={stats.totalUsers} />
-            <CompactMetric label="Blocked" value={streamBlockedCount} tone="warn" />
-            <CompactMetric label="Alerts" value={stats.activeAnnouncements} tone="warn" />
-            <CompactMetric label="Online" value={onlineCount} tone="good" />
-            <StudioButton onClick={() => loadAllData(true)} disabled={refreshing} size="sm" variant="ghost">
-              <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-              Refresh
-            </StudioButton>
+          <div className="admin-metrics">
+            {([['users','Users',stats.totalUsers,Users],['presence','Online',onlineCount,Wifi],['requests','Requests',requests.length,Heart],['announcements','Active alerts',stats.activeAnnouncements,Megaphone]] as const).map(([id,label,count,Icon]) =>
+              <button key={id} onClick={() => setActiveTab(id)}><Icon size={18} /><span>{label}</span><strong>{loading ? '…' : count}</strong>{id === 'users' && streamBlockedCount > 0 && <small>{streamBlockedCount} blocked</small>}</button>)}
           </div>
-        </div>
+        </header>
 
         <div className="studio-nav-liquid sticky top-20 z-20 overflow-hidden rounded-[28px] border border-white/10 p-1.5 shadow-[0_18px_60px_rgba(0,0,0,0.28)]">
-            <StudioTabsRoot value={activeTab} onValueChange={(value) => setActiveTab(value as AdminTab)}>
-              <StudioTabsList className="flex w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-[22px] border-0 bg-transparent p-0 studio-scrollbar">
+              <StudioTabsList aria-label="Admin sections" className="flex w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-[22px] border-0 bg-transparent p-0 studio-scrollbar">
                 {ADMIN_TABS.map((tab) => (
                   <StudioTabsTrigger key={tab.id} value={tab.id} className="h-8 shrink-0 px-3 text-[11px]">
-                    {tab.label}
+                    {tab.icon}{tab.label}
                   </StudioTabsTrigger>
                 ))}
               </StudioTabsList>
-            </StudioTabsRoot>
         </div>
 
         <LoadErrorList errors={loadErrors} />
@@ -626,7 +615,7 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
             ))}
           </div>
         ) : (
-          <StudioTabsRoot value={activeTab} onValueChange={(value) => setActiveTab(value as AdminTab)}>
+          <>
             <StudioTabsContent value="overview" className={tabContentClass}>
               <OverviewPanel
                 stats={stats}
@@ -827,9 +816,9 @@ export const StudioAdminDashboard: React.FC<StudioAdminDashboardProps> = () => {
             <StudioTabsContent value="health" className={tabContentClass}>
               <HealthPanel checks={healthChecks} loading={healthLoading} onRun={runHealthCheck} overall={overallHealth} />
             </StudioTabsContent>
-          </StudioTabsRoot>
+          </>
         )}
-      </div>
+      </StudioTabsRoot>
     </main>
   );
 };
@@ -850,26 +839,6 @@ const StatCard: React.FC<{
     <div className="mt-1 text-xs font-semibold text-white/40">{hint}</div>
   </StudioSurface>
 );
-
-const CompactMetric: React.FC<{ label: string; value: number | string; tone?: 'good' | 'warn' | 'neutral' }> = ({
-  label,
-  value,
-  tone = 'neutral',
-}) => {
-  const toneClass =
-    tone === 'good'
-      ? 'border-emerald-300/20 bg-emerald-400/10 text-emerald-100'
-      : tone === 'warn'
-        ? 'border-amber-300/20 bg-amber-400/10 text-amber-100'
-        : 'border-white/10 bg-white/[0.06] text-white/75';
-
-  return (
-    <div className={`inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-black ${toneClass}`}>
-      <span className="text-white/42">{label}</span>
-      <span className="text-white">{value}</span>
-    </div>
-  );
-};
 
 const BUILT_IN_PROVIDER_IDS = new Set(getDefaultProviderRecords().map((provider) => provider.id));
 

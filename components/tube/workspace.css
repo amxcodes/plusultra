@@ -1,0 +1,345 @@
+/* Shared watch surface in Glass and Tube Glass */
+.desktop-window-drag { display: flex; align-items: center; padding-inline: 14px }
+.app-wordmark { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; font: 680 17px/1 "Segoe UI Variable Display","Segoe UI",sans-serif; letter-spacing: -.65px }
+.app-wordmark img { width: 1.4em; border-radius: 30% }
+.desktop-window-drag .app-wordmark { font-size: 13px; letter-spacing: -.25px; pointer-events: none; user-select: none }
+.has-desktop-window-bar .studio-theme:not(.tube-theme) header:has(> .studio-header-liquid) { top: calc(var(--native-chrome) + 14px) }
+.tube-frame { --bar-offset: var(--bar) }
+.tube-theme .tube-start { min-width: min(190px, 21vw); gap: 11px }
+.tube-theme .tube-links { padding-inline: 12px }
+.tube-links button { gap: 16px; height: 43px; transition: background-color .15s }
+.tube-links h2 { font-size: 13px; color: #b8b8c1; letter-spacing: 0 }
+.tube-links button[aria-current] { background: #ffffff14 }
+.tube-links button svg { flex: none }
+.tube-sidebar { scrollbar-gutter: stable }
+.tube-search-result img { width: 92px; aspect-ratio: 16/9; height: auto; border-radius: 7px }
+.tube-results .tube-suggestions h2 { display: flex; align-items: center; justify-content: space-between }
+.tube-results .tube-suggestions h2 button { color: white }
+.tube-search-result strong { overflow-wrap: anywhere }
+.tube-search-result small { font-size: 12px }
+.tube-results .tube-list > p { padding: 15px 8px; color: var(--tube-muted) }
+.tube-results .tube-list { display: grid; gap: 2px }
+.tube-theme .tube-action { border-radius: 999px }
+.tube-updater { position: relative }
+.tube-updater > button:has(span) { width: auto; gap: 8px; border-radius: 30px; padding-inline: 13px; background: #ffffff12; font-size: 12px; font-weight: 600; white-space: nowrap }
+.tube-updater .tube-dot { display: none }
+.tube-updater section { padding: 18px; background: var(--tube-panel,#19191e); border-radius: 18px; box-shadow: var(--rim); overflow-wrap: anywhere }
+.tube-updater[data-panel=false] section { position: absolute; top: calc(100% + 9px); right: 0; width: min(326px,92vw); box-shadow: var(--rim),0 14px 50px #0008 }
+.tube-updater header { display: flex; align-items: center; gap: 9px }
+.tube-updater header button { margin-left: auto }
+.tube-updater p { margin: 7px 0; color: #bbb }
+.tube-updater progress { width: 100%; accent-color: var(--studio-accent) }
+.tube-updater .tube-action { margin-top: 12px }
+@media (max-width: 1120px) {
+  .tube-updater > button:has(span) { width: 40px; padding: 0 }
+  .tube-updater > button span { display: none }
+  .tube-updater > button .tube-dot { display: block }
+  .tube-updater[data-panel=false] section { position: fixed; right: 4vw; top: calc(100% + 6px) }
+}
+@media (max-width: 760px) {
+  .tube-theme .tube-start { gap: 3px; min-width: 0 }
+  .tube-bar .app-wordmark { font-size: 15px }
+}
+@media (max-width: 360px) {
+  .tube-bar .app-wordmark { font-size: 0 }
+  .tube-bar .app-wordmark img { width: 24px }
+}
+
+.glass-watch {
+  --bar-offset: calc(84px + var(--native-chrome));
+  --edge: #ffffff18; --surface: #ffffff10; --tube-muted: #aaaab5;
+  --gutter: clamp(14px,3vw,42px); --dock: 0px; --rail: 0px;
+  font-size: 14px; color-scheme: dark;
+}
+.glass-watch:has(.watch-page[data-mini=false]) { padding: 94px var(--gutter) 100px }
+.watch-page .tube-stage { padding: 0; align-items: start; gap: clamp(16px,1.6vw,28px) }
+.watch-page h1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 13px 0 0; font-weight: 700; letter-spacing: -.65px; font-size: clamp(20px,1.7vw,28px); line-height: 1.2; text-wrap: pretty; overflow-wrap: anywhere }
+.watch-page h1 small { color: var(--tube-muted); font-size: .75em }
+.watch-page h1 .tube-icon { height: 36px; width: 36px; background: var(--surface) }
+.watch-page .tube-meta { gap: 8px; margin: 12px 0 }
+.watch-page .tube-meta button { height: 38px; gap: 7px; padding-inline: 15px; border-radius: 28px }
+.watch-page .tube-meta .primary { background: #f3f3f5; color: #121215 }
+.watch-page .tube-related { background: transparent; padding: 0 }
+.watch-page .tube-related h2 { font-size: 17px; margin-block: 0 12px }
+.watch-page .tube-related .tube-card { margin-bottom: 15px }
+.watch-page .tube-caption .tube-icon { width: 28px; height: 35px }
+.watch-screen { width: 100%; position: relative }
+.watch-screen .tube-player { width: 100%; aspect-ratio: 16/9; position: relative; max-height: 73dvh; background: black; border-radius: 16px }
+.watch-screen .tube-player > div, .watch-screen .tube-player > div > div,
+.watch-screen .tube-player [data-compact-window=false]:not(:fullscreen), .watch-screen :is(iframe,video) { border-radius: inherit }
+.watch-screen .tube-player :is(iframe,video):fullscreen { border-radius: 0 }
+.watch-screen .player-toolbar { backdrop-filter: none; background: #141418e6; max-width: calc(100% - 20px) }
+.watch-screen .player-toolbar > .relative { position: static }
+.watch-screen .player-toolbar .animate-in { max-height: min(49dvh,435px); overflow-y: auto }
+.watch-screen .player-toolbar:has(.animate-in) { opacity: 1 }
+.watch-screen .tube-player:has([data-compact-window=true]) {
+  position: fixed; inset: var(--native-chrome) 0 0; height: auto; max-height: none; z-index: 160; aspect-ratio: auto; border-radius: 0
+}
+.watch-page[data-mini=true] :is(.tube-stage,.tube-stage > section) { display: contents }
+.watch-page[data-mini=true] .tube-stage > section > :not(.watch-screen),.watch-page[data-mini=true] aside { display: none }
+.watch-page[data-mini=true] .watch-screen {
+  position: fixed; z-index: 58; width: min(390px,calc(100vw - 24px),70dvh);
+  right: 16px; bottom: calc(var(--dock) + 16px); border-radius: 16px; background: #202024;
+  box-shadow: 0 8px 34px #0009,0 0 0 1px #ffffff1a
+}
+.watch-page[data-mini=true][data-left=true] .watch-screen { left: 12px; right: auto }
+.watch-page[data-mini=true][data-top=true] .watch-screen { top: calc(var(--bar-offset) + 10px); bottom: auto }
+.watch-page[data-mini=true] .tube-player { border-radius: 16px 16px 0 0 }
+.watch-page[data-mini=true] [data-compact-window=false]:not(:fullscreen) .player-toolbar { display: none }
+.watch-page:has([data-compact-window=true]) .watch-screen { z-index: 190 }
+.mini-handle { height: 42px; display: flex; align-items: center; padding-inline: 4px }
+.mini-handle > div { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 0; height: 100%; touch-action: none; cursor: grab; user-select: none }
+.mini-handle > div:active { cursor: grabbing }
+.mini-handle strong { font-size: 13px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+@media (max-width: 1100px) {
+  .watch-screen .player-toolbar > button span,.watch-screen .player-toolbar > div > button span { display: none }
+}
+@media (max-width: 767px) {
+  .glass-watch { --dock: 76px }
+  .watch-page[data-mini=true] .watch-screen { right: 12px; width: min(78vw,330px,70dvh) }
+  .watch-screen .player-toolbar .animate-in { max-height: 54dvh }
+  .watch-page .tube-meta { flex-wrap: wrap; gap: 6px }
+  .watch-page .tube-meta button { padding-inline: 11px; font-size: 13px; gap: 5px }
+  .watch-page .tube-meta > span { width: 100%; font-size: 13px }
+
+}
+@media (max-width: 520px) {
+  .watch-page[data-mini=false] .watch-screen { margin-inline: calc(-1 * var(--gutter)); width: calc(100% + 2 * var(--gutter)) }
+  .watch-page .tube-preview { margin: 0; width: 100%; border-radius: 0 }
+  .watch-page[data-mini=false] .tube-player { border-radius: 0 }
+}
+@media (hover:none) { .watch-screen .player-toolbar { opacity: 1 } }
+
+
+/* Desktop and touch layouts for conversations */
+.chat-page { --thread-height: calc(100dvh - 112px - var(--native-chrome)); padding-bottom: 0 }
+.tube-content .chat-page { --thread-height: calc(100dvh - var(--bar-offset) - var(--dock) - 32px) }
+.chat-page .tube-inbox { min-height: 0; font-size: 14px; --edge: #ffffff17 }
+.chat-layout { display: grid; grid-template-columns: clamp(265px,26vw,365px) minmax(0,1fr); height: var(--thread-height); overflow: hidden; background: #151517; border: 1px solid var(--edge); border-radius: 20px }
+.chat-layout > aside,.chat-layout > section { min-width: 0; border-radius: 0; box-shadow: none; background: none; backdrop-filter: none; border: 0 }
+.chat-layout > aside { background: #1c1c20; border-right: 1px solid var(--edge) }
+.chat-layout .tube-heading { margin-bottom: 10px }
+.chat-layout .tube-heading h1 { font-size: 23px; font-weight: 650 }
+.chat-search { display: flex; align-items: center; gap: 10px; background: #0e0e108c; border: 1px solid var(--edge); padding: 9px 12px; border-radius: 50px; color: #bbb }
+.chat-search:focus-within { border-color: #ffffff69 }
+.chat-search input { background: transparent; outline: none; color: white; min-width: 0; flex: 1 }
+.chat-layout .tube-chips { margin-top: 13px; gap: 6px }
+.chat-layout .tube-chips button { padding: 6px 11px; font-size: 13px; border-radius: 24px }
+.chat-layout aside > div:nth-child(2) { padding-inline: 10px; scrollbar-width: thin }
+.chat-layout aside section > div > button { padding: 12px 10px; margin: 0; border: 0; border-radius: 12px; background: transparent; transition: background-color .14s }
+.chat-layout aside section > div > button:hover,.chat-layout button[aria-pressed=true].tube-icon { background: #ffffff12 }
+.chat-layout aside section button[aria-current=true] { background: #ffffff1a }
+.chat-contact { display: flex; width: 100%; align-items: center; justify-content: space-between }
+.chat-layout .uppercase { font-size: 12px; text-transform: none; letter-spacing: 0; color: #ababba }
+.chat-layout > section > div:first-child,.chat-layout .chat-composer { background: #19191d }
+.chat-layout .chat-log { background: #121214; scrollbar-width: thin }
+.chat-log [data-sender] > div { max-width: min(86%,580px); min-width: 0 }
+.chat-log [data-sender] > div > div:first-child { border: 0; border-radius: 18px 18px 18px 4px; box-shadow: none; background: #28282e; overflow-wrap: anywhere }
+.chat-log [data-sender=you] > div > div:first-child { border-radius: 18px 18px 4px 18px; background: color-mix(in srgb,var(--studio-accent) 20%, #262631) }
+.chat-log p { font-size: 14px; line-height: 1.55 }
+.chat-day { display: block; text-align: center; color: #aeadb9; font-size: 12px; margin: 14px auto }
+.chat-layout .chat-composer { padding: 12px 16px; border: none }
+.chat-composer > div:last-child { box-shadow: none; background: #242429; padding: 7px 8px 7px 12px }
+.chat-composer > div:last-child > .mb-2 { display: none }
+.chat-composer textarea { min-height: 40px; min-width: 0; padding-block: 7px; field-sizing: content; max-height: min(150px,24dvh) }
+.chat-composer button[aria-label="Send message"] { width: 40px; height: 40px; border-radius: 50%; flex: none }
+
+@media (max-width: 767px) {
+  .chat-page { --thread-height: calc(100dvh - 168px - var(--native-chrome)); padding: 76px 0 0 }
+  .tube-content .chat-page { margin-inline: calc(-1 * var(--gutter)); width: calc(100% + 2 * var(--gutter)); --thread-height: calc(100dvh - var(--bar-offset) - var(--dock) - 20px) }
+  .chat-page .tube-inbox > div { padding: 0 }
+  .chat-layout { grid-template-columns: minmax(0,1fr); border-radius: 0; border-inline: 0 }
+  .chat-layout > section > div:first-child { padding: 9px }
+  .chat-layout .chat-composer { padding: 8px }
+  .chat-layout textarea,.chat-search input { font-size: 16px }
+}
+.title-discussion .tube-heading { justify-content: flex-start; gap: 20px }
+.title-discussion label { display: flex; align-items: center; gap: 5px }
+.title-discussion label select { max-width: none; font-size: 13px; padding: 8px; border-radius: 18px }
+.title-discussion form { grid-template-columns: 36px minmax(0,1fr); gap: 12px; justify-items: stretch }
+.title-discussion form textarea { border: none; border-bottom: 1px solid #ffffff40; border-radius: 0; background: none; padding: 6px 0; outline: none; resize: none; transition: border-color .15s }
+.title-discussion form textarea:focus { border-color: white }
+.discussion-compose { display: flex; gap: 8px; align-items: center; justify-content: end; margin-top: 8px }
+.discussion-compose small { color: var(--tube-muted); margin-right: auto; font-variant-numeric: tabular-nums }
+.title-discussion article { border: none }
+.title-discussion article header { flex-wrap: wrap; overflow-wrap: anywhere }
+.discussion-actions button { border-radius: 18px; min-height: 36px }
+.discussion-actions button[aria-pressed=true] svg { fill: currentColor }
+.title-discussion .tube-heading h2 { margin: 0; font-size: 19px }
+
+/* Settings, account and administration */
+.settings-tabs [role=tablist] { max-width: 100%; overflow-x: auto; scrollbar-width: thin; gap: 4px }
+.settings-tabs [role=tab],.admin-head + div [role=tab] { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none; min-height: 38px }
+.layout-picks,.tube-content[data-page="Settings"] [role=tabpanel] > .layout-picks {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-bottom: 18px; padding: 0; background: none; box-shadow: none
+}
+.layout-picks button { padding: 12px; text-align: left; border: 1px solid #ffffff13; border-radius: 16px; background: #19191c; transition: border-color .18s }
+.layout-picks button:hover { border-color: #ffffff70 }
+.layout-picks button[aria-pressed=true] { border-color: var(--studio-accent); background: color-mix(in srgb, var(--studio-accent) 10%, #18181b) }
+.layout-picks small { display: block; color: #b9b9c1 }
+.layout-picks span { height: clamp(64px,8vw,96px); display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: 55% auto; gap: 5px; background: #101012; border-radius: 9px; padding: 8px; margin-bottom: 10px }
+.layout-picks i { background: #52525c; border-radius: 4px }
+.layout-picks i:first-child { grid-column: span 3; background: linear-gradient(125deg,#393342,#9a91b6) }
+.layout-picks [data-layout=tube] span { grid-template-columns: repeat(2,1fr); grid-template-rows: 1fr 1fr; border-left: 16px solid #34343b }
+.layout-picks [data-layout=tube] i:first-child { grid-column: auto; background: #85808e }
+.layout-picks [data-layout=classic] span { grid-template-columns: repeat(4,1fr); grid-template-rows: 1fr; padding-top: 18px }
+.layout-picks [data-layout=classic] i:first-child { grid-column: auto; background: #736453 }
+.admin-metrics,.tube-profile-banner dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px }
+.admin-metrics button,.tube-profile-banner dl div { text-align: left; display: grid; padding: 16px; gap: 5px; background: #ffffff0b; border-radius: 14px; font-variant-numeric: tabular-nums }
+.admin-metrics button { grid-template-columns: 20px 1fr; align-items: center; gap: 10px; background: #1b1b20 }
+.admin-metrics button:hover { background: #27272e }
+.admin-metrics strong { grid-column: span 2; font-size: 24px }
+.admin-metrics svg { color: var(--studio-accent) }
+.tube-profile-banner h1 { overflow-wrap: anywhere }
+.tube-profile-banner > div > button { margin-left: auto }
+.tube-content[data-page=Admin] .studio-nav-liquid { top: var(--bar-offset); border-radius: 0; padding-inline: 0 }
+.studio-theme .admin-workspace [role=tablist] { flex-wrap: wrap; gap: 6px }
+.studio-theme .admin-workspace [role=tab] { font-size: 13px; padding-inline: 11px }
+@media (min-width: 1050px) {
+  .studio-theme .settings-tabs { display: grid; grid-template-columns: 185px minmax(0,1fr); gap: 24px }
+  .studio-theme .settings-tabs [role=tablist] { flex-direction: column; align-self: start }
+  .studio-theme .settings-tabs [role=tab] { justify-content: start; gap: 13px; height: 44px }
+  .studio-theme .settings-tabs [role=tab]:not([aria-selected=true]) { background: none }
+  .studio-theme .settings-tabs [role=tab]:hover:not([aria-selected=true]) { background: var(--surface) }
+}
+@media (max-width: 760px) {
+  .layout-picks,.tube-content[data-page="Settings"] [role=tabpanel] > .layout-picks { gap: 6px }
+  .layout-picks button { padding: 7px; font-size: 13px; border-radius: 12px }
+  .admin-metrics,.tube-profile-banner dl { grid-template-columns: 1fr 1fr; gap: 8px }
+  .admin-metrics button,.tube-profile-banner dl div { padding: 12px }
+  .studio-theme .admin-workspace .studio-nav-liquid { position: static }
+  .title-discussion .tube-heading { gap: 8px; flex-wrap: wrap }
+}
+@media (min-width: 761px) {
+  .tube-shelf .tube-grid { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(var(--tile),1fr); overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; padding-block: 10px }
+
+}
+
+
+.watch-people,.watch-episodes { margin-top: 24px; container-type: inline-size }
+.watch-page :is(.watch-people,.watch-episodes) .tube-heading { justify-content: flex-start; gap: 5px; margin: 0 0 12px }
+.watch-page :is(.watch-people,.watch-episodes) h2 { margin-right: auto; font-size: 20px }
+.watch-episodes h2 small { color: var(--tube-muted); font-size: 14px; font-weight: 500; letter-spacing: 0 }
+.watch-page :is(.watch-people,.watch-episodes) .tube-icon { flex: none; background: var(--surface); width: 37px; height: 37px }
+.watch-episodes .tube-icon[aria-pressed=true] { background: #eee; color: #121212 }
+.portrait-track { display: flex; overflow-x: auto; gap: 14px; padding: 0 0 10px; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: #ffffff20 transparent }
+.portrait-track article { flex: none; width: clamp(96px,15cqw,142px); scroll-snap-align: start }
+.portrait-track article > div { position: relative; display: grid; place-items: center; aspect-ratio: 3/4; border-radius: 13px; color: #9898a0; background: #232328; overflow: hidden }
+.portrait-track img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.portrait-track strong,.portrait-track small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.portrait-track strong { font-weight: 600; margin: 9px 0 2px }
+.portrait-track small { color: var(--tube-muted); font-size: 13px }
+.episode-cards { display: grid; gap: 18px 13px }
+.episode-cards[data-grid=true] { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.episode-cards button { text-align: left; min-width: 0; align-self: start }
+.episode-cards[data-grid=false] button { display: grid; grid-template-columns: min(36%,220px) 1fr; gap: 15px; align-items: center }
+.episode-cards[data-grid=true] .tube-title { margin-top: 9px }
+.episode-cards .tube-title strong { font-size: 15px }
+.episode-cards .tube-title p { font-size: 13px; line-height: 1.45; color: #babac3; -webkit-line-clamp: 2 }
+.episode-cards .tube-title > span { font-size: 12px }
+.episode-cards .tube-art { border-radius: 12px }
+.episode-cards .tube-art b { position: absolute; left: 8px; top: 8px; border-radius: 6px; padding: 3px 7px; background: white; color: #17171c; font-size: 12px }
+.episode-cards button[aria-current=true] .tube-art { outline: 2px solid var(--studio-accent); outline-offset: 1px }
+.episode-cards button:hover img { transform: scale(1.025) }
+.episode-pages { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px }
+.episode-pages select,.watch-episodes .tube-heading select { border-radius: 20px; padding: 8px 12px; background: var(--surface); color: inherit; min-height: 38px; max-width: 43% }
+.episode-pages option,.watch-episodes option { background: #212125 }
+@container (max-width: 630px) {
+  .episode-cards[data-grid=true] { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .episode-cards[data-grid=true] p { display: none }
+  .watch-episodes .tube-heading select { max-width: 38% }
+  .watch-page .watch-episodes h2 { font-size: 17px }
+}
+@container (max-width: 365px) {
+  .watch-episodes h2 small { display: none }
+  .watch-episodes .tube-heading select { max-width: 33%; padding-inline: 6px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .studio-theme[data-studio-reduce-motion=false] .portrait-track { scroll-behavior: smooth }
+}
+
+/* Reserve space for content while the details bundle and catalog load. */
+.watch-loading :is(i,.tube-preview) { display: block; background: #ffffff10; border-radius: 10px }
+.watch-loading section > i { height: 15px; margin-block: 16px; width: 87% }
+.watch-loading section > i:first-of-type { height: 27px; width: 57% }
+.watch-loading section > i:last-child { height: 80px; width: 100% }
+.watch-loading aside > div,aside.watch-loading > div { display: grid; grid-template-columns: 42% 1fr; gap: 12px; margin-bottom: 13px }
+.watch-loading aside > div > i,aside.watch-loading > div > i { aspect-ratio: 16/9 }
+.watch-loading span > i { height: 13px; margin-block: 8px 12px }
+.watch-loading span > i:last-child { width: 58% }
+.watch-loading.episode-cards > i { aspect-ratio: 16/10 }
+.watch-loading.save-loading > i { aspect-ratio: auto; height: 62px; margin-bottom: 10px }
+@media (prefers-reduced-motion:no-preference) {
+  .watch-loading :is(i,.tube-preview), .watch-screen .tube-preview[aria-busy=true] { animation: watch-placeholder 1.2s ease-in-out infinite alternate }
+}
+@keyframes watch-placeholder { to { background-color: #ffffff1e } }
+.share-title-modal > div,.tube-save > div > .studio-glass {
+  max-width: 460px; max-height: calc(100dvh - var(--native-chrome,0px) - 32px); border-radius: 20px; background: #1b1b20
+}
+.share-title-modal > div { overflow-y: auto; scrollbar-width: thin }
+.share-title-modal .tube-save-header { padding: 0 40px 14px 0 }
+.tube-save-header { flex-shrink: 0 }
+.tube-save-header > div { min-width: 0 }
+.tube-save-header p { color: #b6b6be; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.tube-save .studio-scrollbar { min-height: 0 }
+.tube-save .studio-scrollbar > button { padding: 10px 12px; border-radius: 14px }
+.tube-save [aria-busy=true] { opacity: .6 }
+.chat-actions { display: grid; place-items: center; width: 36px; height: 29px; border-radius: 50px; color: #bfbfca }
+.chat-actions:is(:hover,[aria-expanded=true]) { background: #ffffff18; color: white }
+.chat-menu { z-index: 155; padding: 6px; background: #232329; border: 1px solid #ffffff18; color: white; border-radius: 18px; box-shadow: 0 12px 40px #0007; font-size: 14px }
+.chat-menu [role=menuitem] { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 42px; border-radius: 12px; cursor: pointer; outline: none }
+.chat-menu [role=menuitem][data-highlighted] { background: #ffffff18 }
+.chat-reactions { display: flex; border-bottom: 1px solid #ffffff18; padding-bottom: 5px; margin-bottom: 4px }
+.chat-reactions [role=menuitem] { justify-content: center; width: 44px; font-size: 20px }
+.chat-menu .chat-unsend { color: #ff9fa9 }
+.studio-theme:has(.chat-page .chat-composer) .watch-page[data-mini=true][data-top=false] .watch-screen { bottom: calc(var(--dock) + 114px) }
+@media (max-width:767px) {
+  .studio-theme:has(.chat-page) .watch-page[data-mini=true] .watch-screen { width: min(53vw,240px,48dvh) }
+  .studio-theme:has(.chat-composer textarea:focus) .watch-page[data-mini=true][data-top=false] .watch-screen { top: calc(var(--bar-offset,75px) + 8px); bottom: auto }
+}
+
+.studio-theme .settings-tabs [role=tablist] { display: flex; padding: 0; width: 100%; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none }
+.studio-theme .settings-tabs [role=tab] { padding: 9px 13px; font-size: 14px; border-radius: 12px; color: #bdbdc7; font-weight: 550; box-shadow: none; border: 0 }
+.studio-theme .settings-tabs [role=tab][aria-selected=true] { background: #ffffff18; color: white }
+.studio-theme .settings-tabs [role=tab][aria-selected=true] svg { color: var(--studio-accent) }
+.studio-theme .settings-tabs [role=tabpanel] { min-width: 0; margin: 0; padding: 0 }
+.settings-tabs [role=tabpanel] > h2 { font-size: 21px; font-weight: 650; letter-spacing: -.4px; margin-bottom: 15px }
+.studio-theme .settings-tabs [role=tabpanel] > .grid { background: none; box-shadow: none; padding: 0 }
+.studio-theme .settings-tabs .studio-glass { border-radius: 18px }
+.studio-theme .settings-tabs .preference-row { padding: 18px 0; gap: 14px }
+.studio-theme .settings-tabs .preference-row:first-child { padding-top: 0 }
+.studio-theme .settings-tabs .preference-row:last-child { padding-bottom: 0 }
+.studio-theme .settings-tabs .preference-row p { line-height: 1.45; color: #b6b6c0 }
+.studio-theme .settings-tabs [role=tabpanel] > .account-id { padding: 0; margin-bottom: 18px; display: flex; align-items: center; gap: 12px; background: none; box-shadow: none; font-size: 18px }
+.account-id .tube-avatar { overflow: hidden; width: 46px; height: 46px; background: #ffffff16; display: grid; place-items: center; border-radius: 50% }
+.account-id img { width: 100%; height: 100%; object-fit: cover }
+@media (max-width:1049px) {
+  .studio-theme .settings-tabs [role=tablist] { flex-wrap: wrap; margin-bottom: 20px }
+}
+@media (max-width:767px) {
+  .studio-theme .settings-tabs [role=tablist] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .studio-theme .settings-tabs [role=tab] { flex-direction: column; padding: 9px 0; font-size: 12px; gap: 5px; background: #ffffff06 }
+  .studio-theme .settings-tabs [role=tabpanel] .studio-glass:not(.p-0) { padding: 16px }
+  .settings-tabs .preference-row:has([role=switch]) { flex-direction: row; align-items: center }
+  .settings-tabs .preference-row > div:first-child > div:first-child { width: 32px; height: 32px }
+  .settings-tabs [role=combobox] { width: 100% }
+}
+
+
+.studio-theme:not(.tube-theme) :is(.glass-feed,.admin-workspace) {
+  --tile: 258px; --gap: 16px; --tube-muted: #ababba; --surface: #ffffff0e; --edge: #ffffff17
+}
+.glass-feed h1,.admin-head h1 { font-size: clamp(24px,2vw,32px); font-weight: 700; letter-spacing: -.8px }
+.admin-head .tube-heading,.glass-feed .tube-heading { flex-wrap: wrap; gap: 10px }
+.admin-head .tube-heading { justify-content: flex-start }
+.admin-metrics small { grid-column: span 2; color: #f2c787 }
+.admin-workspace .studio-nav-liquid { border-radius: 16px }
+.admin-workspace [role=tab] { border-radius: 10px }
+.admin-workspace [role=tab][aria-selected=true] { background: #efeff2; color: #131317 }
+.studio-theme:not(.tube-theme) .admin-workspace .studio-nav-liquid { top: calc(var(--native-chrome,0px) + 84px) }
+@media (max-width:767px) {
+  .studio-theme .admin-workspace .studio-nav-liquid [role=tablist] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 0 }
+  .studio-theme .admin-workspace .studio-nav-liquid [role=tab] { flex-direction: column; gap: 3px; min-height: 53px; font-size: 11px; padding: 0 }
+  .glass-feed .tube-heading h2 { font-size: 18px }
+  .glass-feed .tube-action { font-size: 13px }
+}

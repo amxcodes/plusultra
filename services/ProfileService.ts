@@ -326,6 +326,7 @@ export const ProfileService = {
     async clearWatchHistory() {
         const { error } = await supabase.rpc('clear_my_watch_history');
         if (error) throw error;
+        window.dispatchEvent(new Event('plusultra-watch-history-cleared'));
     },
 
     async saveRecentSearch(_userId: string, query: string) {

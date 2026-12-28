@@ -3,7 +3,7 @@ import { Playlist, Movie } from '../types';
 import { getDisplayName } from '../lib/displayName';
 
 export const PlaylistService = {
-    async getPlaylists(userId: string): Promise<Playlist[]> {
+    async getPlaylists(userId: string, title?: Pick<Movie, 'id' | 'mediaType'>): Promise<(Playlist & { containsTitle?: boolean })[]> {
         const { data: { user: currentUser } } = await supabase.auth.getUser();
         const isOwnProfile = currentUser?.id === userId;
 
@@ -12,7 +12,7 @@ export const PlaylistService = {
             .select(`
                 *,
                 items:playlist_items(
-                    metadata
+                    metadata, tmdb_id, media_type
                 )
             `)
             .order('created_at', { ascending: false });
@@ -44,6 +44,7 @@ export const PlaylistService = {
         const { data, error } = await query;
 
         if (error) {
+            if (title) throw error;
             console.error('Error fetching playlists:', error);
             return [];
         }
@@ -51,6 +52,7 @@ export const PlaylistService = {
         // Transform for easier UI consumption: limit to 4 items and map metadata
         return data.map((p: any) => ({
             ...p,
+            containsTitle: title && p.items.some(item => String(item.tmdb_id) === String(title.id) && item.media_type === (title.mediaType || 'movie')),
             items_count: p.items.length, // Calculate TRUE count before slicing
             items: p.items.slice(0, 4)
         }));
@@ -192,11 +194,11 @@ export const PlaylistService = {
         }
     },
 
-    async removeFromPlaylist(playlistId: string, tmdbId: string) {
+    async removeFromPlaylist(playlistId: string, tmdbId: string, mediaType?: Movie['mediaType']) {
         const { error } = await supabase
             .from('playlist_items')
             .delete()
-            .match({ playlist_id: playlistId, tmdb_id: tmdbId });
+            .match({ playlist_id: playlistId, tmdb_id: tmdbId, ...(mediaType ? { media_type: mediaType } : {}) });
         if (error) throw error;
     },
 

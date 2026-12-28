@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowLeft,
+    ChevronLeft,
+    Ellipsis,
     Check,
     CheckCheck,
     CornerUpLeft,
@@ -11,7 +13,10 @@ import {
     Sparkles,
     Tv,
     UserRoundPlus,
+    Trash2,
+    X,
 } from 'lucide-react';
+import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useAuth } from '../lib/AuthContext';
 import { useConfirm } from '../lib/ConfirmContext';
 import { SocialService } from '../lib/social';
@@ -20,6 +25,7 @@ import type { DirectConversation, DirectMessage, Movie, Profile } from '../types
 
 interface MessagesPageProps {
     tube?: boolean;
+    visible?: boolean;
     onMovieSelect: (movie: Movie) => void;
     initialConversationId?: string;
     onConversationChange?: (conversationId: string | null) => void;
@@ -117,14 +123,39 @@ const ThreadSkeleton = () => (
     </div>
 );
 
-export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initialConversationId, onConversationChange, tube = false }) => {
+export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initialConversationId, onConversationChange, tube = false, visible = true }) => {
     const { user } = useAuth();
     const confirm = useConfirm();
     const toast = useToast();
 
     const [conversations, setConversations] = useState<DirectConversation[]>([]);
     const [messageableProfiles, setMessageableProfiles] = useState<Profile[]>([]);
-    const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+    const [selectedConversationId, setSelectedConversationId] = useState<string | null>(initialConversationId || null);
+    const [filter, setFilter] = useState<'all' | 'unread' | 'people'>('all');
+    const [sharedOnly, setSharedOnly] = useState(false);
+    const [find, setFind] = useState('');
+    const [searching, setSearching] = useState(false);
+    const visibleThread = visible ? selectedConversationId : null;
+    const selectedConversationRef = useRef(selectedConversationId);
+    const activeThread = useRef(visibleThread);
+    const threadRequest = useRef(0);
+    const inboxRequest = useRef(0);
+    const drafts = useRef(new Map<string, string>());
+    const composerField = useRef<HTMLTextAreaElement>(null);
+    useLayoutEffect(() => {
+        activeThread.current = visibleThread;
+        return () => { activeThread.current = null; };
+    }, [visibleThread]);
+    useLayoutEffect(() => {
+        selectedConversationRef.current = selectedConversationId;
+        setMessages([]);
+        setSharedOnly(false);
+        setSearching(false);
+        setFind('');
+        setReplyingToMessage(null);
+        setTypingPresenceUserIds([]);
+        setComposer(drafts.current.get(selectedConversationId) || '');
+    }, [selectedConversationId]);
     const [messages, setMessages] = useState<DirectMessage[]>([]);
     const [composer, setComposer] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
@@ -150,14 +181,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
     const filteredConversations = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
-        if (!query) return conversations;
+        const visible = filter === 'unread' ? conversations.filter(item => item.unread_count > 0) : conversations;
+        if (!query) return visible;
 
-        return conversations.filter((conversation) => {
+        return visible.filter((conversation) => {
             const username = conversation.otherProfile.username.toLowerCase();
             const preview = (conversation.last_message_preview || '').toLowerCase();
             return username.includes(query) || preview.includes(query);
         });
-    }, [conversations, searchQuery]);
+    }, [conversations, searchQuery, filter]);
 
     const scrollThreadToBottom = (behavior: ScrollBehavior = 'auto') => {
         const scrollTarget = () => {
@@ -195,7 +227,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
         });
     }, [conversations, messageableProfiles, searchQuery]);
 
-    const loadInbox = async (preserveConversationId?: string | null) => {
+    const loadInbox = async () => {
+        const request = ++inboxRequest.current;
         if (!user?.id) return;
 
         try {
@@ -204,13 +237,14 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                 SocialService.listMessageableProfiles(),
             ]);
 
+            if (request !== inboxRequest.current) return;
             setConversations(nextConversations);
             setMessageableProfiles(nextProfiles);
 
-            const desiredConversationId = preserveConversationId || selectedConversationId;
+            const desiredConversationId = selectedConversationRef.current;
             if (desiredConversationId && nextConversations.some((conversation) => conversation.id === desiredConversationId)) {
                 setSelectedConversationId(desiredConversationId);
-            } else if (!desiredConversationId && nextConversations.length > 0) {
+            } else if (!tube && !desiredConversationId && nextConversations.length > 0) {
                 setSelectedConversationId(nextConversations[0].id);
             } else if (!nextConversations.some((conversation) => conversation.id === desiredConversationId)) {
                 setSelectedConversationId(null);
@@ -229,6 +263,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
         conversationId: string,
         options: { silent?: boolean; markRead?: boolean } = {}
     ) => {
+        if (activeThread.current !== conversationId) return;
+        const request = ++threadRequest.current;
+        const current = () => request === threadRequest.current && activeThread.current === conversationId;
         const { silent = false, markRead = true } = options;
         if (!silent) {
             setThreadLoading(true);
@@ -236,6 +273,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
         try {
             const nextMessages = await SocialService.listDirectMessages(conversationId);
+            if (!current()) return;
             setMessages(nextMessages);
 
             if (markRead) {
@@ -247,10 +285,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                 )));
             }
         } catch (error) {
+            if (!current()) return;
             console.error('Failed to load conversation:', error);
             setErrorMessage(error instanceof Error ? error.message : 'Failed to load conversation.');
         } finally {
-            if (!silent) {
+            if (current()) {
                 setThreadLoading(false);
             }
         }
@@ -261,6 +300,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
         try {
             const nextPresence = await SocialService.listTypingPresence(conversationId, user.id);
+            if (activeThread.current !== conversationId) return;
             setTypingPresenceUserIds(nextPresence.map((entry) => entry.user_id));
         } catch (error) {
             console.error('Failed to load typing presence:', error);
@@ -330,29 +370,29 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
     }, [user?.id]);
 
     useEffect(() => {
-        onConversationChange?.(selectedConversationId);
-    }, [onConversationChange, selectedConversationId]);
+        if (visible) onConversationChange?.(selectedConversationId);
+    }, [visible, onConversationChange, selectedConversationId]);
 
     useEffect(() => {
         if (!user?.id) return;
 
         const unsubscribe = SocialService.subscribeToInbox(user.id, () => {
-            void loadInbox(selectedConversationId);
+            void loadInbox();
         });
 
         return () => unsubscribe();
     }, [selectedConversationId, user?.id]);
 
     useEffect(() => {
-        if (!selectedConversationId) return;
+        if (!visibleThread) return;
         previousMessageCountRef.current = 0;
         pendingInitialScrollRef.current = true;
         void loadMessages(selectedConversationId, { silent: false, markRead: true });
         void loadTypingPresence(selectedConversationId);
-    }, [selectedConversationId]);
+    }, [visibleThread]);
 
     useEffect(() => {
-        if (!selectedConversationId || !user?.id) return;
+        if (!visibleThread || !user?.id) return;
 
         const unsubscribe = SocialService.subscribeToThread(selectedConversationId, {
             onMessagesChange: () => {
@@ -364,7 +404,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
         });
 
         return () => unsubscribe();
-    }, [selectedConversationId, user?.id]);
+    }, [visibleThread, user?.id]);
 
     useEffect(() => {
         if (!initialConversationId) return;
@@ -407,6 +447,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
     };
 
     const handleTypingChange = async (nextValue: string) => {
+        drafts.current.set(selectedConversationId, nextValue);
         setComposer(nextValue);
         if (!selectedConversationId) return;
 
@@ -471,12 +512,17 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                 replyingToMessage?.id || null
             );
 
-            void stopTyping();
-            setComposer('');
-            setReplyingToMessage(null);
+            if (drafts.current.get(selectedConversation.id) === composer) {
+                drafts.current.delete(selectedConversation.id);
+                if (activeThread.current === selectedConversation.id) {
+                    void stopTyping();
+                    setComposer('');
+                    setReplyingToMessage(null);
+                }
+            }
 
             if (sentMessage) {
-                setMessages((current) => current.some((message) => message.id === sentMessage.id)
+                if (activeThread.current === selectedConversation.id) setMessages((current) => current.some((message) => message.id === sentMessage.id)
                     ? current
                     : [...current, sentMessage]);
 
@@ -490,6 +536,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                 }));
             }
         } catch (error) {
+            if (selectedConversation.id !== activeThread.current) return;
             console.error('Failed to send message:', error);
             setErrorMessage(error instanceof Error ? error.message : 'Message failed to send.');
         } finally {
@@ -515,6 +562,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
         try {
             await SocialService.deleteDirectMessage(message.id);
+            if (activeThread.current !== selectedConversation.id) { void loadInbox(); return; }
             setMessages((current) => {
                 const nextMessages = current.filter((entry) => entry.id !== message.id);
                 const replacement = nextMessages[nextMessages.length - 1] || null;
@@ -546,6 +594,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
     const handleReply = (message: DirectMessage) => {
         setReplyingToMessage(message);
+        composerField.current?.focus();
         setErrorMessage(null);
     };
 
@@ -579,6 +628,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
         }));
     };
 
+    const matchingMessages = useMemo(() => messages.filter(message =>
+        (!sharedOnly || message.shared_movie) &&
+        (!find.trim() || [message.body, message.shared_movie?.title].join(' ').toLowerCase().includes(find.trim().toLowerCase()))
+    ), [messages, sharedOnly, find]);
+
     const renderMessageBubble = (message: DirectMessage) => {
         const isMine = message.sender_id === user?.id;
         const sharedMovie = toMovieFromShare(message);
@@ -588,11 +642,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
         const isUnsending = unsendingMessageId === message.id;
 
         return (
-            <div key={message.id} className={`group/message flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+            <div key={message.id} data-sender={isMine ? "you" : "them"} className={`group/message flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                 <div className={`flex max-w-[84%] flex-col ${isMine ? 'items-end' : 'items-start'} md:max-w-[52%]`}>
                     <div
                         onDoubleClick={() => {
-                            if (isMine && !isUnsending) {
+                            if (!tube && isMine && !isUnsending) {
                                 void handleUnsend(message);
                             }
                         }}
@@ -601,7 +655,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                 ? 'cursor-pointer rounded-br-[10px] border-white/10 bg-[linear-gradient(180deg,rgba(43,46,56,0.98),rgba(31,33,40,0.98))] text-zinc-100'
                                 : 'rounded-bl-[10px] border-white/8 bg-[linear-gradient(180deg,rgba(24,26,32,0.98),rgba(18,19,24,0.98))] text-zinc-100'
                         } ${isUnsending ? 'opacity-60' : ''}`}
-                        title={isMine ? 'Double-click to unsend' : undefined}
+                        title={!tube && isMine ? 'Double-click to unsend' : undefined}
                     >
                         {message.reply_preview && (
                             <button
@@ -663,10 +717,24 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
                     <div className={`mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.16em] ${isMine ? 'justify-end text-zinc-400' : 'justify-start text-zinc-500'}`}>
                         <span>{formatConversationTime(message.created_at)}</span>
+                        {tube && <Menu.Root>
+                            <Menu.Trigger className="chat-actions" aria-label="Message actions"><Ellipsis size={18} /></Menu.Trigger>
+                            <Menu.Portal>
+                                <Menu.Content className="chat-menu" sideOffset={4} collisionPadding={10} align={isMine ? 'end' : 'start'}>
+                                    <div className="chat-reactions">
+                                        {QUICK_REACTIONS.map(emoji => <Menu.Item key={emoji} aria-label={'React with ' + emoji}
+                                            onSelect={() => void handleReaction(message, emoji)}>{emoji}</Menu.Item>)}
+                                    </div>
+                                    <Menu.Item onSelect={() => requestAnimationFrame(() => handleReply(message))}><CornerUpLeft size={17} />Reply</Menu.Item>
+                                    {isMine && <Menu.Item className="chat-unsend" disabled={isUnsending}
+                                        onSelect={() => void handleUnsend(message)}><Trash2 size={17} />Unsend</Menu.Item>}
+                                </Menu.Content>
+                            </Menu.Portal>
+                        </Menu.Root>}
                         {isMine && (
                             <>
                                 <span className="opacity-40">•</span>
-                                <span className={`inline-flex items-center gap-1 ${message.read_at ? 'text-sky-300' : 'text-zinc-400'}`}>
+                                <span className={`inline-flex items-center gap-1 ${message.read_at ? 'text-zinc-200' : 'text-zinc-400'}`}>
                                     <MessageStatusIcon size={12} />
                                     <span>{messageStatusLabel}</span>
                                 </span>
@@ -694,7 +762,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                         </div>
                     )}
 
-                    <div className={`mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-xs opacity-0 transition-opacity duration-150 group-hover/message:opacity-100 ${isMine ? 'justify-end' : 'justify-start'}`}>
+                    {!tube && <div className={`message-tools mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-xs opacity-0 transition-opacity duration-150 group-hover/message:opacity-100 ${isMine ? 'justify-end' : 'justify-start'}`}>
                         <button
                             type="button"
                             onClick={() => handleReply(message)}
@@ -716,7 +784,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                 </button>
                             ))}
                         </div>
-                    </div>
+                    </div>}
                 </div>
             </div>
         );
@@ -725,10 +793,21 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
     return (
         <div className={tube ? 'tube-inbox min-h-screen' : 'min-h-screen bg-[#0f1014] px-0 pb-24 pt-2 md:h-full md:min-h-0 md:overflow-hidden md:pb-0 md:pl-[82px] md:pr-8 md:pt-2'}>
             <div className="mx-auto flex w-full max-w-[1500px] flex-col px-4 md:h-full md:min-h-0 md:px-0">
-                <div className="grid min-h-[80vh] grid-cols-1 gap-4 md:h-[calc(100dvh-2rem)] md:min-h-0 md:grid-cols-[340px_minmax(0,1fr)]">
+                <div className={tube ? "chat-layout" : "grid min-h-[80vh] grid-cols-1 gap-4 md:h-[calc(100dvh-2rem)] md:min-h-0 md:grid-cols-[340px_minmax(0,1fr)]"}>
                     <aside className={`${selectedConversationId ? 'hidden md:flex' : 'flex'} min-h-0 flex-col overflow-hidden ${panelClassName}`}>
                         <div className="border-b border-white/6 p-4">
-                            {tube ? <div><h1>Messages</h1><input className="tube-inbox-search" aria-label="Search messages" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Find a conversation" /></div> : <div className="md:hidden">
+                            {tube ? <div>
+                                <div className="tube-heading"><h1>Messages</h1>
+                                    <button className="tube-icon" title="New message" aria-label="New message" onClick={() => { setFilter('people'); setSearchQuery(''); }}><UserRoundPlus size={19} /></button>
+                                </div>
+                                <label className="chat-search"><Search size={17} /><input aria-label="Search conversations" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Search chats and people" /></label>
+                                <div className="tube-chips">
+                                    <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</button>
+                                    <button aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>Unread {unreadConversationCount || ''}</button>
+                                    <button aria-pressed={filter === 'people'} onClick={() => setFilter('people')}>People</button>
+                                </div>
+                                {errorMessage && !selectedConversation && <p role="alert">{errorMessage}</p>}
+                            </div> : <div className="md:hidden">
                                 <div className="grid grid-cols-3 overflow-hidden rounded-[18px] border border-white/8 bg-[#111217]">
                                     <div className="px-3 py-2.5">
                                         <div className={statLabelClassName}>Unread</div>
@@ -767,7 +846,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                         </div>
 
                         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 custom-scrollbar">
-                            <section>
+                            <section hidden={filter === "people"}>
                                 <div className="mb-3 flex items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
                                     <MessageSquareText size={12} />
                                     Threads
@@ -778,7 +857,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
                                     {!loading && filteredConversations.length === 0 && (
                                         <div className="rounded-[20px] border border-dashed border-white/10 bg-white/[0.03] px-4 py-5 text-sm leading-relaxed text-zinc-500">
-                                            No conversations yet. Start with a mutual follower below.
+                                            {searchQuery ? 'No matching conversations.' : filter === 'unread' ? 'All caught up.' : 'No conversations yet. Choose a mutual follower to start.'}
                                         </div>
                                     )}
 
@@ -788,6 +867,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                         return (
                                             <button
                                                 key={conversation.id}
+                                                aria-current={isActive}
                                                 type="button"
                                                 onClick={() => handleConversationOpen(conversation.id)}
                                                 className={`group w-full rounded-[22px] border px-4 py-3.5 text-left transition-all ${
@@ -827,19 +907,23 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                 </div>
                             </section>
 
-                            <section>
+                            <section hidden={filter === 'unread'}>
                                 <div className="mb-3 flex items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
                                     <UserRoundPlus size={12} />
                                     Mutual followers
                                 </div>
 
                                 <div className="space-y-2">
-                                    {suggestedProfiles.length === 0 && (
+                                    {!loading && suggestedProfiles.length === 0 && filter !== "people" && (
                                         <div className="rounded-[20px] border border-dashed border-white/10 bg-white/[0.03] px-4 py-5 text-sm leading-relaxed text-zinc-500">
                                             Follow each other to unlock new DMs. Shared follows appear here automatically.
                                         </div>
                                     )}
 
+                                    {filter === 'people' && filteredConversations.map(chat => <button key={chat.id} className="chat-contact" onClick={() => handleConversationOpen(chat.id)}>
+                                        <span>{chat.otherProfile.username}</span><MessageSquareText size={16} />
+                                    </button>)}
+                                    {filter === 'people' && !loading && !filteredConversations.length && !suggestedProfiles.length && <p>{searchQuery ? 'No matching people.' : 'Mutual followers will appear here.'}</p>}
                                     {suggestedProfiles.map((candidate) => (
                                         <button
                                             key={candidate.id}
@@ -873,7 +957,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                         </div>
                     </aside>
 
-                    <section className={`${selectedConversationId ? 'fixed inset-x-0 top-0 bottom-0 z-40 flex overflow-hidden rounded-t-[28px] border-x border-t border-white/8 bg-[#0f1014] md:static md:rounded-[28px] md:border' : 'hidden md:flex'} min-h-0 flex-col ${selectedConversationId ? '' : panelClassName} md:h-full md:min-h-0`}>
+                    <section className={`${tube ? selectedConversationId ? 'flex overflow-hidden' : 'hidden md:flex' : selectedConversationId ? 'fixed inset-x-0 top-0 bottom-0 z-40 flex overflow-hidden rounded-t-[28px] border-x border-t border-white/8 bg-[#0f1014] md:static md:rounded-[28px] md:border' : 'hidden md:flex'} min-h-0 flex-col ${selectedConversationId ? '' : panelClassName} md:h-full md:min-h-0`}>
                         {selectedConversation ? (
                             <>
                                 <div className="border-b border-white/6 bg-[linear-gradient(180deg,rgba(20,22,28,0.98),rgba(16,17,22,0.96))] px-4 py-3 md:px-5">
@@ -883,9 +967,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                                 type="button"
                                                 onClick={() => setSelectedConversationId(null)}
                                                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white md:hidden"
-                                                aria-label="Return to inbox"
+                                                aria-label="Back to conversations"
                                             >
-                                                {tube ? <MessageSquareText size={16} /> : <ArrowLeft size={16} />}
+                                                {tube ? <ChevronLeft size={23} /> : <ArrowLeft size={16} />}
                                             </button>
                                             <img
                                                 src={selectedConversation.otherProfile.avatar_url || `https://ui-avatars.com/api/?name=${selectedConversation.otherProfile.username}`}
@@ -899,18 +983,23 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500">
                                                     <span>{otherUserIsTyping ? `${selectedConversation.otherProfile.username} is typing...` : 'Mutual follow'}</span>
                                                     <span className="opacity-40">•</span>
-                                                    <span>{messages.length.toString().padStart(2, '0')} messages</span>
+                                                    <span>{messages.length} {messages.length === 1 ? 'message' : 'messages'}</span>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-400 md:block">
+                                        {tube ? <div className="flex">
+                                            <button className="tube-icon" aria-label="Search this chat" title="Search this chat" aria-pressed={searching} onClick={() => { setSearching(!searching); setFind(''); }}><Search size={18} /></button>
+                                            <button className="tube-icon" aria-label="Shared titles" title="Shared titles" aria-pressed={sharedOnly} onClick={() => setSharedOnly(!sharedOnly)}><Film size={18} /></button>
+                                        </div> : <div className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-400 md:block">
                                             {formatConversationTime(selectedConversation.last_message_at) || 'Live'}
-                                        </div>
+                                        </div>}
                                     </div>
+                                    {searching && <label className="chat-search mt-3"><Search size={17} /><input autoFocus aria-label="Search this conversation" placeholder="Find messages or titles" value={find} onChange={event => setFind(event.target.value)} /><button aria-label="Close chat search" onClick={() => { setFind(''); setSearching(false); }}><X size={17} /></button></label>}
+                                    {sharedOnly && <button className="tube-action mt-2" onClick={() => setSharedOnly(false)}>Shared titles <X size={14} /></button>}
                                 </div>
 
-                                <div ref={threadScrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[#101116] px-4 py-4 custom-scrollbar md:px-6">
+                                <div ref={threadScrollRef} className="chat-log min-h-0 flex-1 overflow-y-auto bg-[#101116] px-4 py-4 custom-scrollbar md:px-6">
                                     {threadLoading && <ThreadSkeleton />}
 
                                     {!threadLoading && messages.length === 0 && (
@@ -929,13 +1018,22 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
 
                                     {!threadLoading && messages.length > 0 && (
                                         <div className="space-y-3">
-                                            {messages.map(renderMessageBubble)}
+                                            {!matchingMessages.length && <p className="text-center text-zinc-400">No matching messages.</p>}
+                                            {matchingMessages.map((message, index) => {
+                                                const date = new Date(message.created_at);
+                                                const previous = matchingMessages[index - 1];
+                                                return <React.Fragment key={message.id}>
+                                                    {tube && (!previous || new Date(previous.created_at).toDateString() !== date.toDateString()) &&
+                                                        <time className="chat-day" dateTime={message.created_at}>{date.toLocaleDateString(undefined, { dateStyle: 'medium' })}</time>}
+                                                    {renderMessageBubble(message)}
+                                                </React.Fragment>;
+                                            })}
                                         </div>
                                     )}
                                     <div ref={threadEndRef} />
                                 </div>
 
-                                <div className="border-t border-white/6 bg-[linear-gradient(180deg,rgba(20,21,27,0.98),rgba(14,15,20,0.98))] p-3 pb-[calc(env(safe-area-inset-bottom,0px)+7.25rem)] md:px-5 md:py-5">
+                                <div className="chat-composer border-t border-white/6 bg-[linear-gradient(180deg,rgba(20,21,27,0.98),rgba(14,15,20,0.98))] p-3 pb-[calc(env(safe-area-inset-bottom,0px)+7.25rem)] md:px-5 md:py-5">
                                     {errorMessage && (
                                         <div className="mb-3 rounded-[16px] border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">
                                             {errorMessage}
@@ -973,7 +1071,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                         </div>
 
                                         <div className="flex items-end gap-2.5">
-                                            <textarea
+                                            <textarea ref={composerField} aria-label="Message"
                                                 value={composer}
                                                 onChange={(event) => {
                                                     void handleTypingChange(event.target.value);
@@ -982,7 +1080,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                                     void stopTyping();
                                                 }}
                                                 onKeyDown={(event) => {
-                                                    if (event.key === 'Enter' && !event.shiftKey) {
+                                                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                                                         event.preventDefault();
                                                         void handleSend();
                                                     }
@@ -1005,7 +1103,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                 </div>
                             </>
                         ) : (
-                            <div className={`${panelClassName} flex h-full min-h-[560px] flex-col items-center justify-center px-8 text-center`}>
+                            <div className={`${panelClassName} flex h-full min-h-0 flex-col items-center justify-center px-8 text-center`}>
                                 <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-300">
                                     <MessageSquareText size={24} />
                                 </div>
@@ -1013,7 +1111,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onMovieSelect, initi
                                     Select a conversation
                                 </div>
                                 <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-500">
-                                    Pick an existing thread or start one with a mutual follower. Shared titles open back into the app.
+                                    Choose a chat or start one with a mutual follower.
                                 </p>
                             </div>
                         )}

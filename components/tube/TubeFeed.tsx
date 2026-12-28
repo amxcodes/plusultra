@@ -1,15 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Compass, History, ListVideo, RefreshCw } from 'lucide-react';
 import { Movie, NavItem as Tab } from '../../types';
 import { requests as api, TmdbService } from '../../services/tmdb';
 import { studioProviders } from '../studio/system/StudioProviderBrand';
+import { mixFeed } from '../../services/similarTitles';
 import { TubeTrailerFeed } from './TubeTrailerFeed';
 import { StudioPlaylistCard } from '../studio/pages/StudioPlaylistsPage';
 import type { StudioShellProps } from '../studio/StudioShell';
-import { useWatchHistory } from '../useWatchHistory';
 import { mediaKey, TubeCard, type TubeCardProps } from './TubeCard';
 
-type Topic = { label: string; url?: string; items?: Movie[]; seed?: string; type?: 'tv' | 'movie'; trailers?: boolean };
+type Topic = { label: string; url?: string; items?: Movie[]; type?: 'tv' | 'movie'; trailers?: boolean };
 const genre = (label: string, url: string, type?: Topic['type']): Topic => ({ label, url, type });
 const movies = [genre('Now playing', api.fetchNowPlaying), genre('Top rated', api.fetchTopRated),
   genre('Action', api.fetchActionMovies), genre('Comedy', api.fetchComedyMovies), genre('Horror', api.fetchHorrorMovies),
@@ -66,7 +66,7 @@ export function TubeFeed({ app, actions }: FeedProps) {
       case Tab.ANIME: return anime;
       case Tab.ASIAN_DRAMA: return drama;
       case Tab.NEWS: return providers(source);
-      case Tab.FOR_YOU: return [];
+      case Tab.FOR_YOU: return [genre('All', api.fetchTrending), ...movies, ...shows];
       default: return [genre('All', api.fetchTrending), genre('Movies', api.fetchNowPlaying), genre('Series', api.fetchTvPopular),
         { label: 'Trailers', trailers: true }, genre('Anime', api.fetchAnimeTrending), genre('Asian drama', api.fetchAsianDramas),
         ...movies.slice(1), genre('Sci-fi', api.fetchActionMovies.replace('with_genres=28', 'with_genres=878')),
@@ -79,7 +79,6 @@ export function TubeFeed({ app, actions }: FeedProps) {
         ...(app.communityTrending.length ? [{ label: 'Community', items: app.communityTrending }] : [])];
     }
   })();
-  if (tab === Tab.FOR_YOU) return <PersonalFeed app={app} actions={actions} />;
   const topic = topics[index] ?? topics[0];
   return <>
     {!home && <div className="tube-heading"><h1>{tab === Tab.NEWS ? 'New releases' : tab}</h1>
@@ -91,42 +90,42 @@ export function TubeFeed({ app, actions }: FeedProps) {
   </>;
 }
 
-function PersonalFeed({ app, actions }: FeedProps) {
-  const { history, isLoading } = useWatchHistory();
-  const [index, setIndex] = useState(0);
-  const topics: Topic[] = useMemo(() => [
-    ...Object.values(history).sort((a, b) => b.lastUpdated - a.lastUpdated).slice(0, 5)
-      .map(item => ({ label: 'Because you watched ' + (item.title || 'a title'), seed: item.tmdbId, type: item.type })),
-    movies[0], movies[movies.length - 1], genre('Trending', api.fetchTrending),
-  ], [history]);
-  if (isLoading) return <Skeleton />;
-  const topic = topics[index] || topics[0];
-  return <><div className="tube-heading"><h1>For You</h1></div>
-    <Topics topics={topics} active={index} pick={setIndex} />
-    <Results key={topic.seed || topic.label} app={app} actions={actions} topic={topic} />
-  </>;
-}
-
 const discovery = [
   { title: 'New in movies', fetchUrl: api.fetchNowPlaying, forcedMediaType: 'movie' },
   { title: 'Series to start', fetchUrl: api.fetchTvPopular, forcedMediaType: 'tv' },
+  { title: 'Top rated films', fetchUrl: api.fetchTopRated, forcedMediaType: 'movie' },
+  { title: 'On the air', fetchUrl: api.fetchOnTheAir, forcedMediaType: 'tv' },
+  { title: 'Documentaries', fetchUrl: api.fetchDocumentaries, forcedMediaType: 'movie' },
   { title: 'Animation picks', fetchUrl: api.fetchAnimeMovies, forcedMediaType: 'movie' },
 ] as const;
 
-function TubeDiscoveryShelves({ app, actions }: FeedProps) {
-  const [shelves, setShelves] = useState<Movie[][]>([]);
+function DiscoveryShelf({ category, app, actions }: FeedProps & { category: typeof discovery[number] }) {
+  const ref = useRef<HTMLElement>(null);
+  const [titles, setTitles] = useState<Movie[]>();
   useEffect(() => {
     let live = true;
-    void Promise.all(discovery.map(({ fetchUrl, forcedMediaType }) =>
-      TmdbService.getCategory(fetchUrl, forcedMediaType))).then(items => { if (live) setShelves(items); });
-    return () => { live = false; };
-  }, []);
-  return discovery.map((category, index) => shelves[index]?.length ? <section className="tube-shelf" key={category.title}>
+    function load() {
+      void TmdbService.getCategory(category.fetchUrl, category.forcedMediaType)
+        .then(data => { if (live) setTitles(data); }).catch(() => { if (live) setTitles([]); });
+    }
+    const observer = typeof IntersectionObserver !== 'undefined' && new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        load();
+      }
+    }, { rootMargin: '600px' });
+    if (observer) observer.observe(ref.current);
+    else load();
+    return () => { live = false; if (observer) observer.disconnect(); };
+  }, [category]);
+
+  if (titles && !titles.length) return null;
+  return <section className="tube-shelf" ref={ref}>
     <div className="tube-heading"><h2>{category.title}</h2>
       <button className="tube-action" onClick={() => app.openViewAll(category)}>View collection <ChevronRight size={16} /></button>
     </div>
-    <div className="tube-grid">{shelves[index].slice(0, 4).map(movie => <TubeCard key={mediaKey(movie)} movie={movie} {...actions} />)}</div>
-  </section> : null);
+    {titles ? <div className="tube-grid">{titles.slice(0, 8).map(movie => <TubeCard key={mediaKey(movie)} movie={movie} {...actions} />)}</div> : <Skeleton />}
+  </section>;
 }
 
 function Skeleton() {
@@ -141,13 +140,12 @@ function Results({ topic, app, actions, home }: FeedProps & { topic: Topic; home
   const [items, setItems] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(!topic.items);
   const [more, setMore] = useState(false);
-  const { seed, url, type } = topic;
+  const { url, type } = topic;
   useEffect(() => {
-    if (!seed && !url) return;
+    if (!url) return;
     let cancelled = false;
     setLoading(true);
-    const request = seed ? TmdbService.getRecommendations(seed, type)
-      : TmdbService.getCategory(url + '&page=' + page, type);
+    const request = TmdbService.getCategory(url + '&page=' + page, type);
     request.then(result => {
       if (cancelled) return;
       setItems(prev => page === 1 ? result : [...prev, ...result]);
@@ -155,12 +153,14 @@ function Results({ topic, app, actions, home }: FeedProps & { topic: Topic; home
     }).catch(() => { if (!cancelled) setMore(false); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [seed, url, type, page, retry]);
+  }, [url, type, page, retry]);
   const unique = new Map<string, Movie>();
   for (const movie of topic.items || items) {
     if (movie.title && !unique.has(mediaKey(movie))) unique.set(mediaKey(movie), movie);
   }
-  const list = Array.from(unique.values());
+  const base = Array.from(unique.values());
+  const list = (home || (app.activeTab === Tab.FOR_YOU && topic.label === 'All'))
+    ? mixFeed(base, app.matches || []) : base;
   const withHistory = home && app.canStream && app.continueWatching.length > 0;
   const withPlaylists = home && app.featuredPlaylists.length > 0;
   const grid = (titles: Movie[], resume = false) => <div className="tube-grid">
@@ -170,25 +170,25 @@ function Results({ topic, app, actions, home }: FeedProps & { topic: Topic; home
   const continueShelf = <section className="tube-shelf">
     <div className="tube-heading"><h2><History size={22} />Continue Watching</h2>
       <button className="tube-action" onClick={() => app.openViewAll({ title: 'Continue Watching', movies: app.continueWatching })}>View history <ChevronRight size={16} /></button>
-    </div>{grid(app.continueWatching.slice(0, 3), true)}
+    </div>{grid(app.continueWatching.slice(0, 8), true)}
   </section>;
   return <>
     {grid(list.slice(0, withHistory ? 6 : withPlaylists ? 12 : undefined))}
     {loading && !list.length && <Skeleton />}
     {!loading && !list.length && <div className="tube-empty">
       <Compass size={34} />No titles available here yet.
-      {url || seed ? <button onClick={() => setRetry(value => value + 1)}><RefreshCw size={16} />Retry</button>
+      {url ? <button onClick={() => setRetry(value => value + 1)}><RefreshCw size={16} />Retry</button>
         : <button onClick={() => app.setActiveTab(Tab.MOVIES)}>Explore movies</button>}
     </div>}
     {withHistory && continueShelf}
     {withHistory && grid(list.slice(6, withPlaylists ? 12 : undefined))}
     {withPlaylists && <section className="tube-shelf">
       <div className="tube-heading"><h2><ListVideo size={22} />Featured playlists</h2><button onClick={() => app.setActiveTab(Tab.PLAYLISTS)}>Playlists <ChevronRight size={16} /></button></div>
-      <div className="tube-grid">{app.featuredPlaylists.slice(0, 3).map(playlist =>
+      <div className="tube-grid">{app.featuredPlaylists.slice(0, 8).map(playlist =>
         <StudioPlaylistCard key={playlist.id} playlist={playlist} onClick={() => app.onPlaylistSelect(playlist)} />)}</div>
     </section>}
     {withPlaylists && grid(list.slice(12))}
-    {home && <TubeDiscoveryShelves app={app} actions={actions} />}
+    {home && discovery.map(category => <DiscoveryShelf key={category.title} category={category} app={app} actions={actions} />)}
     {more && <button className="tube-more" disabled={loading} onClick={() => setPage(page + 1)}>{loading ? 'Loading…' : 'Show more'}</button>}
   </>;
 }

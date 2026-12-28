@@ -1,7 +1,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { UnifiedPlayer } from './UnifiedPlayer';
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { Movie } from '../types';
 import { DirectMediaPlayer } from './DirectMediaPlayer';
 
@@ -9,14 +9,14 @@ interface PlayerPageProps {
     movie: Movie;
     season?: number;
     episode?: number;
-    tube?: boolean;
+    inline?: boolean;
     reduceMotion?: boolean;
     onBack: () => void;
     onPlayEpisode?: (season: number, episode: number) => void;
     offlinePlaybackUrl?: string | null;
 }
 
-export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, tube, reduceMotion, season = 1, episode = 1, onBack, onPlayEpisode, offlinePlaybackUrl = null }) => {
+export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, inline, reduceMotion, season = 1, episode = 1, onBack, onPlayEpisode, offlinePlaybackUrl = null }) => {
     const [isExiting, setIsExiting] = useState(false);
     const exitTimerRef = useRef<number | null>(null);
 
@@ -49,24 +49,24 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({ movie, tube, reduceMotio
 
     return (
         <div
-            className={`${tube ? 'tube-player' : ''} fixed inset-0 z-[100] bg-black transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${isExiting ? 'pointer-events-none translate-y-1 opacity-0 duration-[180ms] ease-in' : 'translate-y-0 opacity-100'}`}
+            className={inline ? 'tube-player' : `fixed inset-0 z-[100] bg-black transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${isExiting ? 'pointer-events-none translate-y-1 opacity-0 duration-[180ms] ease-in' : 'translate-y-0 opacity-100'}`}
             aria-busy={isExiting}
         >
-            {/* Back Button */}
-            <button
+            {!inline && <button
                 onClick={handleExit}
                 disabled={isExiting}
                 className="absolute left-1/2 top-0 z-[120] flex h-10 -translate-x-1/2 items-center gap-1.5 rounded-b-2xl border border-t-0 border-white/10 bg-black/54 px-3 text-xs font-semibold text-white/78 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 disabled:cursor-wait"
                 aria-label="Exit player"
             >
-                {tube ? <><X size={17} /><span>Close player</span></> : <><ChevronLeft size={15} />Exit</>}
-            </button>
+                <ChevronLeft size={15} />Exit
+            </button>}
 
             {/* Player Container */}
             <div className="w-full h-full flex items-center justify-center">
                 <div className="w-full h-full">
                     {offlinePlaybackUrl ? (
                         <DirectMediaPlayer
+                            key={offlinePlaybackUrl}
                             sources={[{ src: offlinePlaybackUrl }]}
                             title={`${movie.title} - Offline`}
                             badge="Offline Ready"

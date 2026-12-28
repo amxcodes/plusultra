@@ -3,6 +3,7 @@ import { getUiPreferences, subscribeToUiPreferences, UiPreferences } from '../..
 import './StudioTokens.css';
 import '../../tube/tube.css';
 import '../../tube/refinements.css';
+import '../../tube/workspace.css';
 
 const TubeContext = React.createContext(false);
 export const useTubeLayout = () => React.useContext(TubeContext);

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { similarTitles } from '../services/similarTitles';
 import { TmdbService } from '../services/tmdb';
 import { Movie } from '../types';
 import { CategoryRow } from './CategoryRow';
@@ -47,7 +48,7 @@ export const ForYouPage: React.FC<ForYouPageProps> = ({ onMovieSelect }) => {
                 <CategoryRow
                     key={item.tmdbId}
                     title={`Because you recently opened ${item.title}`}
-                    fetcher={() => TmdbService.getRecommendations(item.tmdbId, item.type)}
+                    fetcher={() => similarTitles({ id: Number(item.tmdbId), mediaType: item.type, title: item.title || '' }, new Set(Object.values(history).map(entry => entry.type + '-' + entry.tmdbId)))}
                     onMovieSelect={onMovieSelect}
                 />
             ))}

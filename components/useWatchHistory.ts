@@ -78,10 +78,14 @@ export const useWatchHistory = () => {
 
   // Ref to track current user for debounced callbacks (prevents stale closure)
   const userRef = useRef(user);
+  const historyVersion = useRef(0);
 
   // Load history from Supabase (Profile JSONB - Netflix-style)
   useEffect(() => {
-    // If no user, not loading
+    let active = true;
+    const version = historyVersion.current;
+    setHistory({});
+    setIsLoading(Boolean(user));
     if (!user) {
       setIsLoading(false);
       return;
@@ -100,6 +104,7 @@ export const useWatchHistory = () => {
             p_user_id: user.id
           });
 
+        if (!active || version !== historyVersion.current) return;
         if (error) {
           if (!isLikelyNetworkError(error)) {
             console.error('Failed to load watch history:', error);
@@ -116,9 +121,10 @@ export const useWatchHistory = () => {
           console.error('Error loading history:', e);
         }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
 
+      if (!active || version !== historyVersion.current) return;
       // Sync any pending localStorage backup FOR THIS USER
       const pendingKey = `amx_pending_watch_history_${user.id}`;
       const pending = localStorage.getItem(pendingKey);
@@ -149,7 +155,8 @@ export const useWatchHistory = () => {
     };
 
     loadHistory();
-  }, [user]);
+    return () => { active = false; };
+  }, [user?.id]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -166,8 +173,17 @@ export const useWatchHistory = () => {
       }));
     };
 
+    const clear = () => {
+      historyVersion.current++;
+      setHistory({});
+      latestDataRef.current = null;
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      if (user?.id) localStorage.removeItem('amx_pending_watch_history_' + user.id);
+    };
+    window.addEventListener('plusultra-watch-history-cleared', clear);
     window.addEventListener(WATCH_PROGRESS_EVENT, handleProgressEvent as EventListener);
     return () => {
+      window.removeEventListener('plusultra-watch-history-cleared', clear);
       window.removeEventListener(WATCH_PROGRESS_EVENT, handleProgressEvent as EventListener);
     };
   }, [user?.id]);
@@ -185,6 +201,7 @@ export const useWatchHistory = () => {
 
   // Sync to Supabase with retry logic (quieter logging)
   const syncToSupabase = async (data: WatchProgress, idempotencyKey?: string, retries = 2): Promise<boolean> => {
+    const version = historyVersion.current;
     const currentUser = userRef.current;
     if (!currentUser) return false;
 
@@ -194,6 +211,7 @@ export const useWatchHistory = () => {
     let lastError: any = null;
 
     for (let attempt = 0; attempt < retries; attempt++) {
+      if (version !== historyVersion.current || currentUser.id !== userRef.current?.id) return false;
       try {
         if (!isNavigatorOnline()) {
           break;
@@ -228,6 +246,7 @@ export const useWatchHistory = () => {
       }
     }
 
+    if (version !== historyVersion.current || currentUser.id !== userRef.current?.id) return false;
     // Only log once after all retries failed
     if (lastError?.message?.includes('AbortError') || isLikelyNetworkError(lastError) || !isNavigatorOnline()) {
       // Silent fail for abort errors (common during navigation)
@@ -296,8 +315,9 @@ export const useWatchHistory = () => {
           // Ignore errors during unmount
         }
       }
+      latestDataRef.current = null;
     };
-  }, [user]);
+  }, [user?.id]);
 
   const getProgress = (tmdbId: string) => {
     return history[tmdbId];

@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Globe, Image as ImageIcon, LayoutGrid, Lock, Plus, Search, X } from 'lucide-react';
+import { Check, Globe, LayoutGrid, Lock, Plus, Search, X } from 'lucide-react';
 import { Movie, Playlist } from '../../../types';
 import { useAuth } from '../../../lib/AuthContext';
 import { SocialService } from '../../../lib/social';
-import { useTubeLayout } from '../system/StudioThemeProvider';
 import { StudioButton } from '../system/StudioButton';
 
 interface StudioAddToPlaylistSheetProps {
@@ -12,7 +11,8 @@ interface StudioAddToPlaylistSheetProps {
 }
 
 export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> = ({ movie, onClose }) => {
-  const tube = useTubeLayout();
+  const [busy, setBusy] = useState<string>();
+  const [error, setError] = useState('');
   const { user } = useAuth();
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -31,12 +31,16 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
     if (!user) return;
     let cancelled = false;
 
-    SocialService.getPlaylists(user.id)
+    setLoading(true);
+    setError('');
+    SocialService.getPlaylists(user.id, { id: movie.id, mediaType: movie.mediaType })
       .then(data => {
-        if (!cancelled) setPlaylists(data);
+        if (cancelled) return;
+        setPlaylists(data);
+        setAddedIds(new Set(data.filter(list => list.containsTitle).map(list => list.id)));
       })
       .catch(error => {
-        console.error('Failed to load playlists', error);
+        if (!cancelled) setError('Could not load playlists. Reopen Save to try again.');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -45,53 +49,51 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user?.id, movie.id, movie.mediaType]);
 
   useEffect(() => {
     if (isCreating) inputRef.current?.focus();
   }, [isCreating]);
 
   const handleCreate = async () => {
-    if (!user || !newName.trim()) return;
+    if (!user || busy || !newName.trim()) return;
+    setBusy('create');
+    setError('');
 
     try {
       const newList = await SocialService.createPlaylist(user.id, newName, '', isPublic);
-      if (!newList) return;
+      if (!newList) throw new Error('Playlist unavailable');
       setPlaylists(prev => [{ ...newList, items_count: 0, items: [] }, ...prev]);
       setNewName('');
       setIsCreating(false);
     } catch (error) {
-      console.error('Failed to create playlist', error);
+      setError('Could not create this playlist. Please try again.');
+    } finally {
+      setBusy(undefined);
     }
   };
 
   const handleTogglePlaylist = async (playlistId: string) => {
+    if (busy) return;
     const isAdded = addedIds.has(playlistId);
-
-    setAddedIds(prev => {
-      const next = new Set(prev);
-      if (isAdded) next.delete(playlistId);
-      else next.add(playlistId);
-      return next;
-    });
-
-    setPlaylists(prev => prev.map(playlist => (
-      playlist.id === playlistId
-        ? { ...playlist, items_count: Math.max((playlist.items_count || 0) + (isAdded ? -1 : 1), 0) }
-        : playlist
-    )));
-
+    setBusy(playlistId);
+    setError('');
     try {
-      if (isAdded) await SocialService.removeFromPlaylist(playlistId, movie.id.toString());
+      if (isAdded) await SocialService.removeFromPlaylist(playlistId, String(movie.id), movie.mediaType || 'movie');
       else await SocialService.addToPlaylist(playlistId, movie);
-    } catch (error) {
-      console.error('Failed to toggle playlist item', error);
       setAddedIds(prev => {
         const next = new Set(prev);
-        if (isAdded) next.add(playlistId);
-        else next.delete(playlistId);
+        if (isAdded) next.delete(playlistId);
+        else next.add(playlistId);
         return next;
       });
+      setPlaylists(prev => prev.map(playlist => playlist.id === playlistId
+        ? { ...playlist, items_count: Math.max((playlist.items_count || 0) + (isAdded ? -1 : 1), 0) }
+        : playlist));
+    } catch {
+      setError('Could not update this playlist. Please try again.');
+    } finally {
+      setBusy(undefined);
     }
   };
 
@@ -103,32 +105,12 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
         className="studio-glass flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border-white/14 bg-[#0b0b0d]/95 shadow-[0_28px_90px_rgba(0,0,0,0.72)]"
         onClick={event => event.stopPropagation()}
       >
-        {tube ? <header className="tube-save-header">
+        <header className="tube-save-header">
           {(movie.posterUrl || movie.imageUrl) && <img src={movie.posterUrl || movie.imageUrl} alt="" />}
           <div><h2>Save to playlist</h2><p>{movie.title}</p></div>
           <button className="tube-icon" aria-label="Close save dialog" onClick={onClose}><X size={20} /></button>
-        </header> : <div className="relative h-36 shrink-0 overflow-hidden bg-white/[0.04]">
-          {(movie.backdropUrl || movie.imageUrl) ? (
-            <img src={movie.backdropUrl || movie.imageUrl} alt={movie.title} className="h-full w-full object-cover opacity-68" />
-          ) : (
-            <div className="flex h-full items-center justify-center text-white/22">
-              <ImageIcon size={42} />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0d] via-[#0b0b0d]/50 to-transparent" />
-          <button
-            type="button"
-            onClick={onClose}
-            className="studio-control-glass absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-white/78 hover:bg-white/[0.14] hover:text-white"
-            aria-label="Close"
-          >
-            <X size={18} />
-          </button>
-          <div className="absolute bottom-4 left-5 right-16">
-            <div className="text-[11px] font-bold uppercase text-white/45">Save to playlist</div>
-            <h2 className="mt-1 line-clamp-1 break-words text-2xl font-black leading-tight text-white">{movie.title}</h2>
-          </div>
-        </div>}
+        </header>
+        {error && <p role="alert" className="px-4 pt-4 text-sm text-red-300">{error}</p>}
 
         {(playlists.length > 5 || searchQuery) && (
           <div className="px-4 pt-4">
@@ -151,10 +133,7 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
 
         <div className="studio-scrollbar min-h-[220px] flex-1 space-y-2 overflow-y-auto p-4">
           {loading ? (
-            <div className="flex h-44 flex-col items-center justify-center gap-3 text-sm text-white/42">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/12 border-t-white/60" />
-              Loading playlists...
-            </div>
+            <div className="watch-loading save-loading" role="status" aria-label="Loading playlists"><i /><i /><i /></div>
           ) : filteredPlaylists.length > 0 ? (
             filteredPlaylists.map(playlist => {
               const isAdded = addedIds.has(playlist.id);
@@ -164,6 +143,7 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
                 <button
                   key={playlist.id}
                   type="button"
+                  aria-pressed={isAdded} disabled={!!busy} aria-busy={busy === playlist.id}
                   onClick={() => handleTogglePlaylist(playlist.id)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border p-3 text-left transition-colors ${
                     isAdded ? 'border-[color:var(--studio-accent)] bg-[var(--studio-accent-soft)]' : 'border-white/7 bg-white/[0.035] hover:border-white/18 hover:bg-white/[0.09]'
@@ -218,12 +198,12 @@ export const StudioAddToPlaylistSheet: React.FC<StudioAddToPlaylistSheetProps> =
                   {isPublic ? <Globe size={17} /> : <Lock size={17} />}
                 </StudioButton>
               </div>
-              <StudioButton type="button" variant="glass" className="mt-3 w-full" disabled={!newName.trim()} onClick={handleCreate}>
+              <StudioButton type="button" variant="glass" className="mt-3 w-full" disabled={!newName.trim() || !!busy} onClick={handleCreate}>
                 Create playlist
               </StudioButton>
             </div>
           ) : (
-            <StudioButton type="button" variant="glass" className="w-full" onClick={() => setIsCreating(true)}>
+            <StudioButton type="button" variant="glass" className="w-full" disabled={loading || !!busy} onClick={() => setIsCreating(true)}>
               <Plus size={17} />
               Create new playlist
             </StudioButton>

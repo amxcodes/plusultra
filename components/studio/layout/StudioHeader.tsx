@@ -18,7 +18,7 @@ interface StudioHeaderProps {
 }
 
 const primaryItems = [
-  { item: NavItem.DASHBOARD, label: 'Home' },
+
   { item: NavItem.MOVIES, label: 'Movies' },
   { item: NavItem.SERIES, label: 'Series' },
   { item: NavItem.PLAYLISTS, label: 'Discover' },
@@ -26,6 +26,7 @@ const primaryItems = [
 ];
 
 const moreItems = [
+  { item: NavItem.FOR_YOU, icon: Bookmark },
   { item: NavItem.MESSAGES, icon: MessagesSquare },
   { item: NavItem.NEWS, icon: Newspaper },
   { item: NavItem.SPORTS, icon: Trophy },
@@ -129,6 +130,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({ activeTab, setActive
           className="studio-nav-liquid studio-header-liquid"
         >
         <nav className="flex h-full items-center gap-5 px-5">
+          <button aria-label="Plus Ultra" title="Go to dashboard" onClick={() => setActiveTab(NavItem.DASHBOARD)}><img className="size-6 rounded-md" src="/favicon.svg" alt="" /></button>
           {primaryItems.map(({ item, label }) => {
             const active = activeTab === item;
             return (

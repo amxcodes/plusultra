@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, ChartColumn, ChevronRight, CircleUserRound, Clapperboard, Compass, Download, Globe2, History, Home, ListVideo, Menu, MessagesSquare, MessageSquarePlus, Newspaper, PanelsTopLeft, Search, Settings, Shield, Sparkles, Trophy, Tv, WandSparkles, X, type LucideIcon } from 'lucide-react';
 import { NavItem as Tab } from '../../types';
+import { Wordmark, hasCustomWindowBar } from '../DesktopWindowBar';
+import { DesktopUpdate } from './DesktopUpdate';
 import { getDisplayName } from '../../lib/displayName';
 import { SocialService } from '../../lib/social';
 import type { StudioShellProps } from '../studio/StudioShell';
@@ -17,26 +19,12 @@ const groups: [string, Link[]][] = [
 ];
 const dock: Link[] = [[Tab.DASHBOARD, Home, 'Home'], [Tab.MOVIES, Clapperboard], [Tab.SERIES, Tv], [Tab.PLAYLISTS, ListVideo], [Tab.PROFILE, CircleUserRound, 'You']];
 
-function DesktopUpdate() {
-  const desktop = window.desktop;
-  const [update, setUpdate] = useState<Awaited<ReturnType<NonNullable<typeof desktop>['getUpdateState']>>>();
-  useEffect(() => {
-    if (!desktop?.isDesktop) return;
-    const unsubscribe = desktop.onUpdateState(setUpdate);
-    void desktop.getUpdateState().then(setUpdate);
-    void desktop.checkForUpdates();
-    return unsubscribe;
-  }, [desktop]);
-  if (!update || !desktop || !['available', 'downloading', 'downloaded'].includes(update.status)) return null;
-  const ready = update.status === 'downloaded';
-  return <button className="tube-icon" title={ready ? 'Install update and restart' : 'Download update'}
-    disabled={update.status === 'downloading'} onClick={() => ready ? desktop.installUpdate() : desktop.downloadUpdate()}>
-    <Download size={20} /><span className="tube-dot" />
-  </button>;
-}
-
 export function TubeFrame({ app, children }: { app: StudioShellProps; children: React.ReactNode }) {
-  const [compact, setCompact] = useState(false);
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem('tubeCompact') === 'true'; } catch { return false; }
+  });
+  const [watchExpanded, setWatchExpanded] = useState(false);
+  const narrowRail = app.selectedMovie ? !watchExpanded : compact;
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState(0);
   const searchBox = useRef<HTMLDivElement>(null);
@@ -59,7 +47,7 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
   const [search, setSearch] = useState(false);
   const openSearch = () => setSearch(true);
   const closeSearch = () => setSearch(false);
-  const current = app.selectedPlaylistId || app.viewAllCategory ? null : app.activeTab;
+  const current = app.selectedMovie || app.selectedPlaylistId || app.viewAllCategory ? null : app.activeTab;
   const page = app.viewAllCategory ? 'Collection' : app.selectedPlaylistId ? 'Playlist' : app.activeTab;
   const go = (tab: Tab) => {
     closeSearch();
@@ -78,7 +66,7 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
   useEffect(() => {
     const shortcuts = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || drawer.current?.open ||
-          app.selectedMovie || app.playlistModalMovie || document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')) return;
+          app.playlistModalMovie || document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')) return;
       if (event.key === 'Escape' && search) closeSearch();
       if (event.key === '/' && !(event.target as HTMLElement).closest('input,textarea,select,[contenteditable]')) {
         event.preventDefault();
@@ -101,10 +89,10 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
   }, []);
 
   useEffect(() => {
-    if (!search || app.selectedMovie || app.playlistModalMovie) return;
+    if (!search || app.playlistModalMovie) return;
     const dismiss = (event: MouseEvent) => {
       if (!(event.target instanceof Element) || searchBox.current?.contains(event.target)) return;
-      if (event.target.closest('button,a,[role="menu"],[role="dialog"]')) return;
+      if (event.target.closest('[aria-label="Open search"]')) return;
       closeSearch();
     };
     document.addEventListener('click', dismiss);
@@ -131,27 +119,38 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
       {items.map(link)}
     </section>)}
   </nav>;
-  const homeLink = <button className="tube-icon tube-home-link" aria-label="Home" title="Home" onClick={() => go(Tab.DASHBOARD)}><Home size={21} /></button>;
-  return <div className="tube-frame" data-compact={compact} data-search={search}>
+  return <div className="tube-frame" data-compact={narrowRail} data-search={search}>
     <header className="tube-bar tube-frost">
       <div className="tube-start">
-        <button className="tube-icon" aria-label="Navigation menu" aria-expanded={wide ? !compact : drawerOpen}
+        <button className="tube-icon" aria-label="Navigation menu" aria-expanded={wide ? !narrowRail : drawerOpen}
           onClick={() => {
-            if (wide) setCompact(!compact);
+            if (wide && app.selectedMovie) setWatchExpanded(!watchExpanded);
+            else if (wide) {
+              try { localStorage.setItem('tubeCompact', String(!compact)); } catch { /* Storage unavailable */ }
+              setCompact(!compact);
+            }
             else { drawer.current?.showModal(); setDrawerOpen(true); }
           }}>
           <Menu size={23} />
         </button>
-        {homeLink}
+        {!hasCustomWindowBar && <Wordmark />}
       </div>
-      <div className="tube-find" ref={searchBox}>
+      <div className="tube-find" ref={searchBox} onKeyDown={event => {
+        if (!search || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+        const items = Array.from(searchBox.current.querySelectorAll<HTMLButtonElement>('.tube-search-result, .tube-suggestions button'));
+        if (!items.length) return;
+        event.preventDefault();
+        const index = items.indexOf(document.activeElement as HTMLButtonElement);
+        const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? items.length - 1 : index - 1;
+        (items[next] || input.current)?.focus();
+      }}>
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (!search) openSearch();
           setSubmitted(value => value + 1);
           input.current?.focus();
         }}>
-          <input ref={input} placeholder="Search" aria-label="Search movies and series" value={query}
+          <input ref={input} placeholder="Search movies and series" autoComplete="off" aria-keyshortcuts="/" aria-label="Search movies and series" value={query}
             onFocus={() => { if (!search) openSearch(); }}
             onChange={event => { setQuery(event.target.value); if (!search) openSearch(); }} />
           {query && <button type="button" className="tube-icon" aria-label="Clear search" onClick={() => { setQuery(''); input.current?.focus(); }}><X size={20} /></button>}
@@ -184,10 +183,10 @@ export function TubeFrame({ app, children }: { app: StudioShellProps; children: 
     <dialog ref={drawer} onClose={() => setDrawerOpen(false)} className="tube-drawer tube-frost" aria-label="Navigation" onClick={event => {
       if (event.target === drawer.current && event.clientX > drawer.current.getBoundingClientRect().right) drawer.current.close();
     }}>
-      <div className="tube-start"><button className="tube-icon" aria-label="Close menu" onClick={() => drawer.current?.close()}><X size={22} /></button>{homeLink}</div>
+      <div className="tube-start"><button className="tube-icon" aria-label="Close menu" onClick={() => drawer.current?.close()}><X size={22} /></button><Wordmark /></div>
       {links}
     </dialog>
     <nav className="tube-dock tube-frost" aria-label="Main">{dock.map(link)}</nav>
-    <main className="tube-content" data-page={page}>{children}</main>
+    <main className="tube-content" data-page={app.selectedMovie ? 'Watch' : page}>{children}</main>
   </div>;
 }

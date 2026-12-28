@@ -8,7 +8,8 @@ import { StudioSelectContent, StudioSelectItem, StudioSelectRoot, StudioSelectTr
 import { useAuth } from '../../../lib/AuthContext';
 import { SocialService } from '../../../lib/social';
 import { isWrappedUnlocked } from '../../../lib/wrappedSettings';
-import { WrappedPage } from '../../WrappedPage';
+import { useConfirm } from '../../../lib/ConfirmContext';
+import { DesktopUpdate } from '../../tube/DesktopUpdate';
 import { GuestSecurityCard } from '../../GuestSecurityCard';
 
 interface UserStats {
@@ -46,7 +47,7 @@ const densityOptions: { value: StudioPosterDensity; label: string }[] = [
 ];
 
 const playerChromeOptions: { value: StudioPlayerChrome; label: string }[] = [
-  { value: 'studio', label: 'Studio' },
+  { value: 'studio', label: 'Glass' },
   { value: 'classic', label: 'Classic' },
 ];
 
@@ -63,7 +64,7 @@ interface PreferenceRowProps {
 }
 
 const PreferenceRow: React.FC<PreferenceRowProps> = ({ icon, title, description, children }) => (
-  <div className="flex flex-col gap-4 border-b border-white/8 py-5 last:border-b-0 md:flex-row md:items-center md:justify-between">
+  <div className="preference-row flex flex-col gap-4 border-b border-white/8 py-5 last:border-b-0 md:flex-row md:items-center md:justify-between">
     <div className="flex gap-3">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/7 text-white/70">
         {icon}
@@ -77,7 +78,10 @@ const PreferenceRow: React.FC<PreferenceRowProps> = ({ icon, title, description,
   </div>
 );
 
+const WrappedPage = React.lazy(() => import('../../WrappedPage').then(module => ({ default: module.WrappedPage })));
+
 export const StudioSettingsPage: React.FC = () => {
+  const confirm = useConfirm();
   const { user, signOut, profile } = useAuth();
   const canStream = profile?.can_stream || profile?.role === 'admin';
   const [preferences, setPreferences] = useState<UiPreferences>(() => getUiPreferences());
@@ -131,6 +135,7 @@ export const StudioSettingsPage: React.FC = () => {
   };
 
   const handleClearHistory = async () => {
+    if (!await confirm({ title: 'Clear watch history?', message: 'This removes your watch history and resets Wrapped. This cannot be undone.', confirmText: 'Clear history', cancelText: 'Cancel', variant: 'warning' })) return;
     setClearingHistory(true);
     try {
       await SocialService.clearWatchHistory();
@@ -147,7 +152,7 @@ export const StudioSettingsPage: React.FC = () => {
   return (
     <StudioPageFrame
       title="Settings"
-      subtitle={tube ? 'Tube Glass' : 'Studio controls'}
+      subtitle={tube ? undefined : 'Glass'}
       actions={
         <StudioButton variant="subtle" onClick={signOut}>
           <LogOut size={16} />
@@ -157,34 +162,28 @@ export const StudioSettingsPage: React.FC = () => {
     >
       {showWrapped && <WrappedPage onClose={() => setShowWrapped(false)} />}
 
-      <StudioTabsRoot defaultValue="appearance" className="space-y-6">
-        <StudioTabsList>
-          <StudioTabsTrigger value="appearance">Appearance</StudioTabsTrigger>
-          <StudioTabsTrigger value="player">Player</StudioTabsTrigger>
-          <StudioTabsTrigger value="performance">Performance</StudioTabsTrigger>
-          <StudioTabsTrigger value="account">Account</StudioTabsTrigger>
-          <StudioTabsTrigger value="wrapped">Wrapped</StudioTabsTrigger>
-          <StudioTabsTrigger value="data">Data</StudioTabsTrigger>
+      <StudioTabsRoot defaultValue="appearance" className="settings-tabs space-y-6">
+        <StudioTabsList aria-label="Settings sections">
+          {([
+            ['appearance', 'Appearance', Palette], ['player', 'Player', SlidersHorizontal],
+            ['performance', 'Performance', Zap], ['account', 'Account', ShieldCheck],
+            ['wrapped', 'Wrapped', Trophy], ['data', 'Data', Database],
+            ...(window.desktop?.isDesktop ? [['updates', 'Updates', Download] as const] : []),
+          ] as const).map(([value, label, Icon]) =>
+            <StudioTabsTrigger key={value} value={value}><Icon size={16} />{label}</StudioTabsTrigger>)}
+
         </StudioTabsList>
 
+        {window.desktop?.isDesktop && <StudioTabsContent value="updates"><DesktopUpdate panel /></StudioTabsContent>}
         <StudioTabsContent value="appearance">
+          <div className="layout-picks" role="group" aria-label="Layout on this device">
+            {([['studio','Glass','Default'],['tube','Tube Glass','Video feed'],['classic','Classic','Original']] as const).map(([mode,name,detail]) =>
+              <button key={mode} data-layout={mode} aria-pressed={mode === preferences.layoutMode} onClick={() => updatePreferences({ layoutMode: mode })}>
+                <span aria-hidden="true"><i /><i /><i /><i /></span>
+                <strong>{name}</strong><small>{detail}</small>
+              </button>)}
+          </div>
           <StudioSurface className="p-5 md:p-7">
-            <PreferenceRow
-              icon={<Palette size={18} />}
-              title="Layout"
-              description="Choose Classic, Studio, or Tube Glass on this device."
-            >
-              <StudioSelectRoot value={preferences.layoutMode} onValueChange={(value) => updatePreferences({ layoutMode: value as UiPreferences['layoutMode'] })}>
-                <StudioSelectTrigger>
-                  <StudioSelectValue />
-                </StudioSelectTrigger>
-                <StudioSelectContent>
-                  <StudioSelectItem value="classic">Classic</StudioSelectItem>
-                  <StudioSelectItem value="studio">Studio</StudioSelectItem>
-                  <StudioSelectItem value="tube">Tube Glass</StudioSelectItem>
-                </StudioSelectContent>
-              </StudioSelectRoot>
-            </PreferenceRow>
 
             <PreferenceRow
               icon={<Palette size={18} />}
@@ -257,11 +256,12 @@ export const StudioSettingsPage: React.FC = () => {
         </StudioTabsContent>
 
         <StudioTabsContent value="player">
+          <h2>Playback controls</h2>
           <StudioSurface className="p-5 md:p-7">
             {!tube && <PreferenceRow
               icon={<SlidersHorizontal size={18} />}
               title="Player chrome"
-              description="Controls the unified player overlay. Studio uses smaller glass controls while Classic keeps the older labeled toolbar."
+              description="Choose glass controls or the classic toolbar."
             >
               <StudioSelectRoot value={preferences.playerChrome} onValueChange={(value) => updatePreferences({ playerChrome: value as StudioPlayerChrome })}>
                 <StudioSelectTrigger>
@@ -311,11 +311,12 @@ export const StudioSettingsPage: React.FC = () => {
         </StudioTabsContent>
 
         <StudioTabsContent value="performance">
+          <h2>Motion and performance</h2>
           <StudioSurface className="p-5 md:p-7">
             {!tube && <><PreferenceRow
               icon={<Zap size={18} />}
               title="Smooth scrolling"
-              description="Enables the Studio smooth-scroll layer. It stays off inside drawers, overlays, and the player."
+              description="Smooth wheel scrolling while browsing."
             >
               <StudioSwitch checked={preferences.smoothScroll} onCheckedChange={(checked) => updatePreferences({ smoothScroll: checked })} />
             </PreferenceRow>
@@ -323,7 +324,7 @@ export const StudioSettingsPage: React.FC = () => {
             <PreferenceRow
               icon={<Zap size={18} />}
               title="Hero trailer preview"
-              description="Autoplays a muted trailer layer in the Studio hero when a trailer is available. Turn it off for a calmer home."
+              description="Preview available trailers silently on Home."
             >
               <StudioSwitch checked={preferences.heroPreviewMotion} onCheckedChange={(checked) => updatePreferences({ heroPreviewMotion: checked })} />
             </PreferenceRow></>}
@@ -339,13 +340,15 @@ export const StudioSettingsPage: React.FC = () => {
         </StudioTabsContent>
 
         <StudioTabsContent value="account">
+          <h2>Account</h2>
+          <div className="account-id"><span className="tube-avatar">{profile?.avatar_url ? <img alt="" src={profile.avatar_url} /> : profile?.username?.[0]?.toUpperCase()}</span><strong>{profile?.username}</strong></div>
           <div className="grid gap-5">
             <GuestSecurityCard compact />
             <StudioSurface className="p-5 md:p-7">
               <PreferenceRow
                 icon={<ShieldCheck size={18} />}
                 title="Streaming access"
-                description={canStream ? 'Your account can open player surfaces and continue-watching actions.' : 'An admin has disabled streaming for this account. Play controls are unavailable.'}
+                description={canStream ? 'You can watch and resume titles.' : 'An admin has disabled streaming for this account. Play controls are unavailable.'}
               >
                 <span className={`rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] ${canStream ? 'border-green-500/20 bg-green-500/10 text-green-300' : 'border-red-500/20 bg-red-500/10 text-red-300'}`}>
                   {canStream ? 'Allowed' : 'Blocked'}
@@ -379,14 +382,13 @@ export const StudioSettingsPage: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <StudioButton variant="glass" disabled={!wrappedUnlocked}>
-                Open Wrapped
-              </StudioButton>
+              <span className="tube-action">{wrappedUnlocked ? "Open Wrapped" : "Locked"}</span>
             </button>
           </StudioSurface>
         </StudioTabsContent>
 
         <StudioTabsContent value="data">
+          <h2>Activity and privacy</h2>
           <div className="grid gap-5 lg:grid-cols-2">
             <StudioSurface className="p-5 md:p-7">
               <div className="mb-6 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-white/38">

@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 import { HeroMovie, Movie, NavItem, Playlist, Profile } from '../../types';
-import { requests } from '../../services/tmdb';
+import { TmdbService, requests } from '../../services/tmdb';
 import { getUiPreferences, subscribeToUiPreferences, UiPreferences } from '../../lib/uiPreferences';
 import { StudioThemeProvider } from './system/StudioThemeProvider';
 import { StudioHeader, StudioBottomDock } from './layout/StudioHeader';
 import { StudioHero } from './media/StudioHero';
 import { StudioRow } from './media/StudioRow';
-import { StudioMediaDrawer } from './media/StudioMediaDrawer';
+import { mediaKey } from '../tube/TubeCard';
 import { StudioSearchOverlay } from './pages/StudioSearchOverlay';
 import { StudioSettingsPage } from './pages/StudioSettingsPage';
 import { StudioViewAllPage } from './pages/StudioViewAllPage';
@@ -17,17 +17,12 @@ import { StudioProfilePage } from './pages/StudioProfilePage';
 import { StudioPageFrame } from './system/StudioPageFrame';
 import { StudioPlaylistCard, StudioPlaylistsPage } from './pages/StudioPlaylistsPage';
 import { ActivityPage } from '../ActivityPage';
-import { MessagesPage } from '../MessagesPage';
 import { AnnouncementsPage } from '../AnnouncementsPage';
-import { StatsDashboard } from '../StatsDashboard';
 import { StudioNewsPage } from './pages/StudioNewsPage';
 import { StudioSportsPage } from './pages/StudioSportsPage';
 import { StudioProviderRow } from './media/StudioProviderRow';
-import { RequestsPage } from '../RequestsPage';
-import { CuratorLabPage } from '../CuratorLabPage';
 import { AnimePage } from '../AnimePage';
 import { AsianDramaPage } from '../AsianDramaPage';
-import { ForYouPage } from '../ForYouPage';
 import type { OfflineDownloadGroup } from '../DownloadQuestPage';
 import { StudioDownloadsPage } from './pages/StudioDownloadsPage';
 import { StudioAddToPlaylistSheet } from './media/StudioAddToPlaylistSheet';
@@ -36,9 +31,23 @@ import type { ActivityFeedTab } from '../../hooks/useActivityFeed';
 import type { CountryTrailerGroup } from '../../services/latestTrailers';
 import type { OfflineDownloadEntry } from '../../types';
 import { trackAnalyticsEvent } from '../../lib/analyticsEvents';
+import { mixFeed } from '../../services/similarTitles';
 import { TubeFrame } from '../tube/TubeFrame';
 import { feedTabs, TubeFeed } from '../tube/TubeFeed';
+const MessagesPage = React.lazy(() => import('../MessagesPage').then(module => ({ default: module.MessagesPage })));
+const CuratorLabPage = React.lazy(() => import('../CuratorLabPage').then(module => ({ default: module.CuratorLabPage })));
+const RequestsPage = React.lazy(() => import('../RequestsPage').then(module => ({ default: module.RequestsPage })));
+const StatsDashboard = React.lazy(() => import('../StatsDashboard').then(module => ({ default: module.StatsDashboard })));
 const StudioAdminDashboard = React.lazy(() => import('./pages/StudioAdminDashboard').then(module => ({ default: module.StudioAdminDashboard })));
+function WatchSkeleton() {
+  return <div className="watch-page watch-loading" data-mini="false" role="status" aria-label="Loading title">
+    <div className="tube-stage">
+      <section><div className="tube-preview" /><i /><i /><i /></section>
+      <aside>{Array.from({ length: 7 }, (_, i) => <div key={i}><i /><span><i /><i /></span></div>)}</aside>
+    </div>
+  </div>;
+}
+
 const TubeDetails = React.lazy(() => import('../tube/TubeDetails').then(module => ({ default: module.TubeDetails })));
 
 type ViewAllCategoryState = {
@@ -49,6 +58,11 @@ type ViewAllCategoryState = {
 };
 
 export interface StudioShellProps {
+  matches?: Movie[];
+  stream?: { movie: Movie; season?: number; episode?: number; offlineUrl?: string } | null;
+  onEpisodeChange: (season: number, episode: number) => void;
+  onStop: () => void;
+  onMinimize: () => void;
   offlineDownloads?: OfflineDownloadEntry[] | null;
   onPlayOffline: (entry: OfflineDownloadEntry) => void;
   onPlaylistBack: () => void;
@@ -167,13 +181,18 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
 
   const playTitle = (movie: Movie, season?: number, episode?: number) => {
     if (!props.canStream) return;
+    if (movie.mediaType === 'tv') {
+      const resume = props.continueWatching.find(entry => mediaKey(entry) === mediaKey(movie)) || movie;
+      season ??= resume.season ?? 1;
+      episode ??= season === (resume.season ?? 1) ? resume.episode ?? 1 : 1;
+    }
     trackAnalyticsEvent({
       eventName: 'play_requested',
       eventCategory: 'content',
       tmdbId: movie.id,
       mediaType: movie.mediaType === 'tv' ? 'tv' : 'movie',
-      season: movie.mediaType === 'tv' ? (season ?? movie.season ?? 1) : undefined,
-      episode: movie.mediaType === 'tv' ? (episode || movie.episode || 1) : undefined,
+      season,
+      episode,
       payload: {
         title: movie.title,
         source: tube ? 'tube_theme' : 'studio_theme',
@@ -181,12 +200,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
       flush: true,
     });
 
-    if (movie.mediaType === 'tv') {
-      props.onPlay(movie, season ?? movie.season ?? 1, episode || movie.episode || 1);
-      return;
-    }
-
-    props.onPlay(movie);
+    props.onPlay(movie, season, episode);
   };
   const studioPlay = props.canStream ? playTitle : undefined;
   const selectMovie = (movie: Movie) => {
@@ -222,6 +236,16 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     { title: 'Action Blockbusters', fetchUrl: requests.fetchActionMovies },
     { title: 'Comedy Hits', fetchUrl: requests.fetchComedyMovies },
   ], []);
+
+  const [trending, setTrending] = useState<Movie[]>([]);
+  useEffect(() => {
+    if (tube || !props.matches?.length) return;
+    let live = true;
+    void TmdbService.getTrending()
+      .then(items => { if (live) setTrending(items); });
+    return () => { live = false; };
+  }, [tube, Boolean(props.matches?.length)]);
+  const mixed = useMemo(() => trending.length && props.matches?.length ? mixFeed(trending, props.matches) : undefined, [trending, props.matches]);
 
   const renderHome = () => (
     <>
@@ -285,12 +309,13 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
         {homeRows.map(row => (
           <StudioRow
             key={row.title}
-            title={row.title}
+            title={row.fetchUrl === requests.fetchTrending && mixed ? 'Explore' : row.title}
+            movies={row.fetchUrl === requests.fetchTrending ? mixed : undefined}
             fetchUrl={row.fetchUrl}
             onMovieSelect={selectMovie}
             onPlay={studioPlay}
             onAddToPlaylist={addToPlaylist}
-            onViewAll={() => props.openViewAll({ title: row.title, fetchUrl: row.fetchUrl })}
+            onViewAll={() => props.openViewAll({ title: row.fetchUrl === requests.fetchTrending && mixed ? 'Explore' : row.title, fetchUrl: row.fetchUrl, movies: row.fetchUrl === requests.fetchTrending ? mixed : undefined })}
           />
         ))}
       </div>
@@ -357,13 +382,13 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
       case NavItem.PLAYLISTS:
         return <StudioPageFrame><StudioPlaylistsPage onPlaylistSelect={props.onPlaylistSelect} /></StudioPageFrame>;
       case NavItem.PROFILE:
-        return <StudioPageFrame><StudioProfilePage userId={props.selectedProfileId} onPlaylistSelect={props.onPlaylistSelect} onMovieSelect={props.onMovieSelect} /></StudioPageFrame>;
+        return <StudioPageFrame><StudioProfilePage app={props} userId={props.selectedProfileId} onPlaylistSelect={props.onPlaylistSelect} onMovieSelect={props.onMovieSelect} /></StudioPageFrame>;
       case NavItem.ADMIN:
-        return <React.Suspense fallback={<StudioPageFrame title="Admin"><p role="status">Loading…</p></StudioPageFrame>}><StudioAdminDashboard onNavigate={props.onNavigate} /></React.Suspense>;
+        return <React.Suspense fallback={<StudioPageFrame title="Admin"><div className="watch-loading save-loading" role="status" aria-label="Loading admin tools"><i /><i /><i /></div></StudioPageFrame>}><StudioAdminDashboard onNavigate={props.onNavigate} /></React.Suspense>;
       case NavItem.ACTIVITY:
         return <StudioPageFrame className="studio-classic-bridge"><ActivityPage onNavigate={props.onNavigate} initialTab={props.selectedActivityTab} /></StudioPageFrame>;
       case NavItem.MESSAGES:
-        return <StudioPageFrame className="studio-messages-bridge max-w-none px-0 md:px-4"><MessagesPage tube={tube} onMovieSelect={props.onMovieSelect} initialConversationId={props.selectedMessageConversationId} onConversationChange={props.onConversationChange} /></StudioPageFrame>;
+        return <StudioPageFrame className="chat-page"><MessagesPage tube visible={!drawerOpen && !props.isSearchOpen} onMovieSelect={props.onMovieSelect} initialConversationId={props.selectedMessageConversationId} onConversationChange={props.onConversationChange} /></StudioPageFrame>;
       case NavItem.ANNOUNCEMENTS:
         return <StudioPageFrame className="studio-classic-bridge"><AnnouncementsPage /></StudioPageFrame>;
       case NavItem.STATS:
@@ -381,7 +406,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
       case NavItem.ASIAN_DRAMA:
         return <StudioPageFrame className="studio-classic-bridge"><AsianDramaPage onMovieSelect={props.onMovieSelect} onViewAll={props.openViewAll} /></StudioPageFrame>;
       case NavItem.FOR_YOU:
-        return <StudioPageFrame className="studio-classic-bridge"><ForYouPage onMovieSelect={props.onMovieSelect} /></StudioPageFrame>;
+        return <StudioPageFrame className="glass-feed"><TubeFeed app={props} actions={{ onSelect: selectMovie, onPlay: studioPlay, onAddToPlaylist: addToPlaylist }} /></StudioPageFrame>;
       case NavItem.DOWNLOAD_QUEST:
         return <StudioDownloadsPage onSelectGroup={props.onOfflineGroupSelect} />;
       default:
@@ -389,26 +414,34 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
     }
   };
 
+  const page = <React.Suspense fallback={<StudioPageFrame><div className="watch-loading save-loading" role="status" aria-label="Loading page"><i /><i /><i /></div></StudioPageFrame>}>
+    {renderActivePage()}
+  </React.Suspense>;
+  const title = props.selectedMovie || props.stream?.movie;
+  const playing = title && props.stream && mediaKey(props.stream.movie) === mediaKey(title);
+  const saveSheet = props.playlistModalMovie && (
+    <Dialog.Root open onOpenChange={open => { if (!open) props.closePlaylistModal(); }}>
+      <Dialog.Content className="tube-save" aria-describedby={undefined}>
+        <Dialog.Title className="sr-only">Save to playlist</Dialog.Title>
+        <StudioAddToPlaylistSheet movie={props.playlistModalMovie} onClose={props.closePlaylistModal} />
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+  const watchPage = title && (
+    <React.Suspense fallback={<WatchSkeleton />}>
+      <TubeDetails key={mediaKey(title)} app={props} movie={title} playing={Boolean(playing)}
+        onPlay={studioPlay} onSelect={selectMovie} onAddToPlaylist={addToPlaylist} />
+    </React.Suspense>
+  );
+
   if (tube) {
     return (
       <StudioThemeProvider>
         <TubeFrame app={props}>
-          <div key={pageTransitionKey} className="tube-page">{renderActivePage()}</div>
+          <div key={pageTransitionKey} className="tube-page" hidden={drawerOpen}>{page}</div>
+          {watchPage}
         </TubeFrame>
-        {props.selectedMovie && (
-          <React.Suspense fallback={<div role="status" className="tube-watch tube-empty">Opening title…</div>}>
-            <TubeDetails key={`${props.selectedMovie.mediaType}-${props.selectedMovie.id}`} app={props}
-              movie={props.selectedMovie} onPlay={studioPlay} onSelect={selectMovie} onAddToPlaylist={addToPlaylist} />
-          </React.Suspense>
-        )}
-        {props.playlistModalMovie && (
-          <Dialog.Root open onOpenChange={open => { if (!open) props.closePlaylistModal(); }}>
-            <Dialog.Content className="tube-save" aria-describedby={undefined}>
-              <Dialog.Title className="sr-only">Save to playlist</Dialog.Title>
-              <StudioAddToPlaylistSheet movie={props.playlistModalMovie} onClose={props.closePlaylistModal} />
-            </Dialog.Content>
-          </Dialog.Root>
-        )}
+        {saveSheet}
       </StudioThemeProvider>
     );
   }
@@ -426,7 +459,7 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
         />
         <StudioBottomDock activeTab={props.activeTab} setActiveTab={props.setActiveTab} messageUnreadCount={props.messageUnreadCount} />
 
-        <main className={drawerOpen ? 'studio-shell-main studio-shell-main--drawer-open' : 'studio-shell-main'}>
+        <main hidden={drawerOpen} className="studio-shell-main">
           <AnimatePresence mode="sync" initial={false}>
             <motion.div
               key={pageTransitionKey}
@@ -435,29 +468,18 @@ export const StudioShell: React.FC<StudioShellProps> = (props) => {
               exit={preferences.reduceMotion ? { opacity: 0 } : { opacity: 0.96 }}
               transition={{ duration: preferences.reduceMotion ? 0 : 0.08, ease: 'linear' }}
             >
-              {renderActivePage()}
+              {page}
             </motion.div>
           </AnimatePresence>
         </main>
 
-        <StudioMediaDrawer
-          movie={props.selectedMovie}
-          open={drawerOpen}
-          onOpenChange={(open) => {
-            if (!open) props.closeDetail();
-          }}
-          onPlay={studioPlay}
-          onAddToPlaylist={addToPlaylist}
-          onMovieSelect={selectMovie}
-        />
+        <div className="glass-watch">{watchPage}</div>
 
         {props.isSearchOpen && (
           <StudioSearchOverlay onClose={props.closeSearch} onMovieSelect={props.onSearchMovieSelect} onNavigate={props.onNavigate} />
         )}
 
-        {props.playlistModalMovie && (
-          <StudioAddToPlaylistSheet movie={props.playlistModalMovie} onClose={props.closePlaylistModal} />
-        )}
+        {saveSheet}
 
         <div
           className={`pointer-events-none fixed inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black to-transparent transition-opacity duration-300 ease-out ${

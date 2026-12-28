@@ -14,19 +14,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: windows-x64
-            platform: windows-latest
-            args: ''
-          - name: macos-apple-silicon
-            platform: macos-latest
-            args: '--target aarch64-apple-darwin'
-          - name: macos-intel
-            platform: macos-15-intel
-            args: '--target x86_64-apple-darwin'
+        # Set RELEASE_MACOS=true in repository variables once signing and notarization are configured.
+        target: ${{ fromJSON(vars.RELEASE_MACOS == 'true' && '["windows-x64","macos-apple-silicon","macos-intel"]' || '["windows-x64"]') }}
 
-    runs-on: ${{ matrix.platform }}
-    name: Release ${{ matrix.name }}
+    runs-on: ${{ matrix.target == 'windows-x64' && 'windows-latest' || matrix.target == 'macos-intel' && 'macos-15-intel' || 'macos-latest' }}
+    name: Release ${{ matrix.target }}
 
     steps:
       - name: Checkout
@@ -42,7 +34,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Add macOS Rust targets
-        if: startsWith(matrix.platform, 'macos')
+        if: startsWith(matrix.target, 'macos')
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
       - name: Cache Rust
@@ -65,7 +57,7 @@ jobs:
       # A macOS release must be Developer ID signed and notarized. Failing here
       # prevents an ad-hoc-signed build from being published accidentally.
       - name: Verify macOS release signing configuration
-        if: startsWith(matrix.platform, 'macos')
+        if: startsWith(matrix.target, 'macos')
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -109,4 +101,4 @@ jobs:
           releaseBody: Tauri desktop build with signed updater artifacts.
           releaseDraft: false
           prerelease: false
-          args: ${{ matrix.args }}
+          args: ${{ matrix.target == 'macos-apple-silicon' && '--target aarch64-apple-darwin' || matrix.target == 'macos-intel' && '--target x86_64-apple-darwin' || '' }}

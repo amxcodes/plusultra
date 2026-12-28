@@ -4,6 +4,26 @@ import { isLikelyNetworkError } from '../lib/network';
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 const BASE_URL = 'https://api.themoviedb.org/3';
 
+// Only public catalog metadata is shared. Failures are evicted immediately.
+const catalog = new Map<string, { until: number; result: Promise<any> }>();
+async function catalogJson(url: string) {
+    const key = url.replace(/&page=1$/, '');
+    const hit = catalog.get(key);
+    if (hit && hit.until > Date.now()) return hit.result;
+    const result = fetch(url).then(response => {
+        if (response.ok === false) throw new Error('Catalog request failed (' + response.status + ')');
+        return response.json();
+    });
+    if (catalog.size >= 48) catalog.delete(catalog.keys().next().value);
+    catalog.set(key, { result, until: Date.now() + 120000 });
+    try {
+        return await result;
+    } catch (error) {
+        if (catalog.get(key)?.result === result) catalog.delete(key);
+        throw error;
+    }
+}
+
 // Helper to map TMDB result to our Movie interface
 const mapTmdbToMovie = (item: any, forcedType?: 'movie' | 'tv'): Movie => {
     // Priority: Explicit force > API provided > Inference
@@ -21,7 +41,7 @@ const mapTmdbToMovie = (item: any, forcedType?: 'movie' | 'tv'): Movie => {
             ? `https://image.tmdb.org/t/p/original${item.backdrop_path}`
             : undefined,
         genre: [], // Populated separately or via genre map if needed
-        genreIds: item.genre_ids,
+        genreIds: item.genre_ids || item.genres?.map((genre: {id: number}) => genre.id),
         popularity: item.popularity,
         duration: '', // Not available in list view, requires detail fetch
         director: '', // Not available in list view
@@ -60,8 +80,7 @@ export const TmdbService = {
     getTrending: async (): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}${requests.fetchTrending}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${requests.fetchTrending}`);
             return data.results.map((i: any) => mapTmdbToMovie(i));
         } catch (e) {
             if (!isLikelyNetworkError(e)) {
@@ -74,8 +93,7 @@ export const TmdbService = {
     getNowPlaying: async (): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}${requests.fetchNowPlaying}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${requests.fetchNowPlaying}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'movie'));
         } catch (e) {
             return [];
@@ -85,8 +103,7 @@ export const TmdbService = {
     getUpcoming: async (): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}${requests.fetchUpcoming}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${requests.fetchUpcoming}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'movie'));
         } catch (e) {
             return [];
@@ -96,8 +113,7 @@ export const TmdbService = {
     getAiringToday: async (): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}${requests.fetchAiringToday}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${requests.fetchAiringToday}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -107,8 +123,7 @@ export const TmdbService = {
     getOnTheAir: async (): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}${requests.fetchOnTheAir}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${requests.fetchOnTheAir}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -121,8 +136,7 @@ export const TmdbService = {
             const endpoint = mediaType === 'tv'
                 ? requests.fetchByProvider.replace('/discover/movie', '/discover/tv')
                 : requests.fetchByProvider;
-            const res = await fetch(`${BASE_URL}${endpoint}${providerId}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${endpoint}${providerId}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, mediaType));
         } catch (e) {
             return [];
@@ -132,8 +146,7 @@ export const TmdbService = {
     getCategory: async (url: string, forcedType?: 'movie' | 'tv'): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}${url}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${url}`);
             let results = data.results;
 
             if (forcedType) {
@@ -187,8 +200,7 @@ export const TmdbService = {
     getTopRated: async (): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}${requests.fetchTopRated}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}${requests.fetchTopRated}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'movie'));
         } catch (e) {
             if (!isLikelyNetworkError(e)) {
@@ -232,8 +244,7 @@ export const TmdbService = {
                 params.set('with_runtime.lte', String(maxRuntimeMinutes));
             }
 
-            const res = await fetch(`${BASE_URL}/discover/${mediaType}?${params.toString()}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/${mediaType}?${params.toString()}`);
             return (data.results || []).map((i: any) => mapTmdbToMovie(i, mediaType));
         } catch (e) {
             if (!isLikelyNetworkError(e)) {
@@ -246,8 +257,7 @@ export const TmdbService = {
     getDetails: async (id: string, type: 'movie' | 'tv'): Promise<Partial<Movie> & { numberOfSeasons?: number }> => {
         if (!API_KEY) return {};
         try {
-            const res = await fetch(`${BASE_URL}/${type}/${id}?api_key=${API_KEY}&append_to_response=credits,videos,images&include_image_language=en,null`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/${type}/${id}?api_key=${API_KEY}&append_to_response=credits,videos,images&include_image_language=en,null`);
 
             // Extract director / creator
             let director = '';
@@ -290,7 +300,7 @@ export const TmdbService = {
 
             // Sort seasons: Regular seasons first, then Specials (Season 0) at the end
             const seasons = data.seasons
-                ? data.seasons.sort((a: any, b: any) => {
+                ? [...data.seasons].sort((a: any, b: any) => {
                     if (a.season_number === 0) return 1; // Move Season 0 to end
                     if (b.season_number === 0) return -1;
                     return a.season_number - b.season_number;
@@ -322,8 +332,7 @@ export const TmdbService = {
     getSeasonDetails: async (tvId: string, seasonNumber: number): Promise<{ seasonId: number; episodes: { episode_number: number; id: number; name: string; overview: string; still_path: string | null; air_date: string; vote_average: number; runtime?: number }[] } | null> => {
         if (!API_KEY) return null;
         try {
-            const res = await fetch(`${BASE_URL}/tv/${tvId}/season/${seasonNumber}?api_key=${API_KEY}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/tv/${tvId}/season/${seasonNumber}?api_key=${API_KEY}`);
             return {
                 seasonId: data.id,
                 episodes: data.episodes.map((e: any) => ({
@@ -332,7 +341,7 @@ export const TmdbService = {
                     name: e.name,
                     overview: e.overview,
                     still_path: e.still_path,
-                    air_date: e.air_date ? e.air_date.split('-')[0] : '', // Just year
+                    air_date: e.air_date || '',
                     vote_average: e.vote_average,
                     runtime: e.runtime // Check if available
                 }))
@@ -348,8 +357,7 @@ export const TmdbService = {
     getEpisodeDetails: async (tvId: string, season: number, episode: number): Promise<{ name: string; still_path: string | null; overview: string } | null> => {
         if (!API_KEY) return null;
         try {
-            const res = await fetch(`${BASE_URL}/tv/${tvId}/season/${season}/episode/${episode}?api_key=${API_KEY}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/tv/${tvId}/season/${season}/episode/${episode}?api_key=${API_KEY}`);
             return {
                 name: data.name,
                 still_path: data.still_path,
@@ -366,8 +374,7 @@ export const TmdbService = {
     getSimilar: async (id: string, type: 'movie' | 'tv'): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}/${type}/${id}/similar?api_key=${API_KEY}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/${type}/${id}/similar?api_key=${API_KEY}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, type));
         } catch (e) {
             if (!isLikelyNetworkError(e)) {
@@ -380,8 +387,7 @@ export const TmdbService = {
     getRecommendations: async (id: string, type: 'movie' | 'tv'): Promise<Movie[]> => {
         if (!API_KEY) return [];
         try {
-            const res = await fetch(`${BASE_URL}/${type}/${id}/recommendations?api_key=${API_KEY}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/${type}/${id}/recommendations?api_key=${API_KEY}`);
             return data.results.map((i: any) => mapTmdbToMovie(i, type));
         } catch (e) {
             if (!isLikelyNetworkError(e)) {
@@ -426,8 +432,7 @@ export const TmdbService = {
                 return mixed;
             }
 
-            const res = await fetch(url);
-            const data = await res.json();
+            const data = await catalogJson(url);
 
             let results = data.results;
 
@@ -451,8 +456,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Filter by original languages: Korean (ko), Chinese (zh), Japanese (ja) and Genre: Drama (18)
-            const res = await fetch(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=ko|zh|ja&with_genres=18&sort_by=popularity.desc`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=ko|zh|ja&with_genres=18&sort_by=popularity.desc`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -463,8 +467,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Genre 16: Animation. Origin Country: JP (Japan). Sort by popularity.
-            const res = await fetch(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_genres=16&with_origin_country=JP&sort_by=popularity.desc`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_genres=16&with_origin_country=JP&sort_by=popularity.desc`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -475,8 +478,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Top Rated Anime Movies (Genre 16 from JP)
-            const res = await fetch(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=16&with_origin_country=JP&sort_by=vote_average.desc&vote_count.gte=200`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=16&with_origin_country=JP&sort_by=vote_average.desc&vote_count.gte=200`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'movie'));
         } catch (e) {
             return [];
@@ -487,8 +489,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Action (28) + Animation (16) + Japan (JP)
-            const res = await fetch(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_genres=16,28&with_origin_country=JP&sort_by=popularity.desc`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_genres=16,28&with_origin_country=JP&sort_by=popularity.desc`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -499,8 +500,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Romance (10749) + Animation (16) + Japan (JP)
-            const res = await fetch(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_genres=16,10749&with_origin_country=JP&sort_by=popularity.desc`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_genres=16,10749&with_origin_country=JP&sort_by=popularity.desc`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -511,8 +511,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Korean Dramas: Language ko, Genre 18 (Drama)
-            const res = await fetch(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=ko&with_genres=18&sort_by=popularity.desc`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=ko&with_genres=18&sort_by=popularity.desc`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -523,8 +522,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Chinese Dramas: Language zh, Genre 18 (Drama)
-            const res = await fetch(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=zh&with_genres=18&sort_by=popularity.desc`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=zh&with_genres=18&sort_by=popularity.desc`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -535,8 +533,7 @@ export const TmdbService = {
         if (!API_KEY) return [];
         try {
             // Japanese Dramas (Live Action): Language ja, Genre 18 (Drama), EXCLUDE Animation (16) to avoid anime appearing here
-            const res = await fetch(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=ja&with_genres=18&without_genres=16&sort_by=popularity.desc`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/discover/tv?api_key=${API_KEY}&with_original_language=ja&with_genres=18&without_genres=16&sort_by=popularity.desc`);
             return data.results.map((i: any) => mapTmdbToMovie(i, 'tv'));
         } catch (e) {
             return [];
@@ -548,8 +545,7 @@ export const TmdbService = {
         try {
             // Search for TV show first (Anime is usually TV)
             const query = encodeURIComponent(title);
-            const res = await fetch(`${BASE_URL}/search/tv?api_key=${API_KEY}&query=${query}`);
-            const data = await res.json();
+            const data = await catalogJson(`${BASE_URL}/search/tv?api_key=${API_KEY}&query=${query}`);
 
             if (data.results && data.results.length > 0) {
                 // If year is provided, try to match closely, otherwise return first

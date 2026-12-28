@@ -210,7 +210,7 @@ export const SettingsPage: React.FC = () => {
                                 <div>
                                     <h3 className="text-base font-bold text-white tracking-tight">Interface</h3>
                                     <p className="text-sm text-zinc-500 mt-1 leading-relaxed">
-                                        Choose Classic, cinematic Studio, or Tube Glass with a widescreen feed.
+                                        Choose Glass, Tube Glass or Classic on this device.
                                     </p>
                                 </div>
                             </div>
@@ -233,7 +233,7 @@ export const SettingsPage: React.FC = () => {
                                             : 'bg-transparent text-zinc-500 hover:text-zinc-300 border border-transparent'
                                     }`}
                                 >
-                                    Studio
+                                    Glass (default)
                                 </button>
                                 <button onClick={() => setLayoutMode('tube')} className="rounded-full px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-white/10">Tube Glass</button>
                             </div>

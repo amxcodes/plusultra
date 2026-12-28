@@ -116,7 +116,7 @@ body:has(.tube-drawer[open],.tube-watch,.tube-save) { overflow: hidden }
 .tube-page h1 { font-size: clamp(24px,2.1vw,32px) }
 .tube-heading button { color: #efeff2; white-space: nowrap; font-weight: 550; gap: 2px }
 .tube-heading select { max-width: 52%; background: #292929; font-weight: 550; border-radius: 10px; padding: 8px 12px; text-overflow: ellipsis }
-.tube-theme .tube-topics {
+.tube-theme .tube-topics,.glass-feed .tube-topics {
   display: flex; align-items: center; gap: 8px;
   margin: 0 0 24px; padding: 3px 0 4px;
   background: transparent; box-shadow: none;

@@ -73,6 +73,21 @@ describe('useWatchHistory', () => {
         expect(result.current.history).toEqual({});
     });
 
+    it('removes cleared progress from every mounted consumer and cancels pending writes', async () => {
+        const player = renderHook(() => useWatchHistory());
+        const feed = renderHook(() => useWatchHistory());
+        await flushInitialLoad();
+        await act(async () => player.result.current.updateProgress({
+            tmdbId: '101', type: 'tv', time: 90, duration: 300, provider: 'demo', lastUpdated: Date.now(),
+        }));
+        expect(feed.result.current.getContinueWatching()).toHaveLength(1);
+        act(() => { window.dispatchEvent(new Event('plusultra-watch-history-cleared')); });
+        await act(async () => { await vi.advanceTimersByTimeAsync(30000); });
+        expect(player.result.current.history).toEqual({});
+        expect(feed.result.current.getContinueWatching()).toEqual([]);
+        expect(getRpcCalls('update_watch_history_v2')).toHaveLength(0);
+    });
+
     it('should optimistic update history immediately', async () => {
         const { result } = renderHook(() => useWatchHistory());
         await flushInitialLoad();

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { imageAt } from '../../tube/TubeCard';
 import { Search, X } from 'lucide-react';
 import { Movie } from '../../../types';
 import { TmdbService } from '../../../services/tmdb';
@@ -50,7 +51,7 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
   const [recents, setRecents] = useState<string[]>([]);
   const [selectingId, setSelectingId] = useState<number | null>(null);
   const [preferences, setPreferences] = useState<UiPreferences>(() => getUiPreferences());
-  const debouncedQuery = useDebounce(query, 350);
+  const debouncedQuery = useDebounce(query, inline ? 200 : 350);
   const glass = glassTuning(preferences);
 
   useEffect(() => subscribeToUiPreferences(setPreferences), []);
@@ -136,7 +137,7 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
     });
     const updated = [next, ...recents.filter(item => item.toLowerCase() !== next.toLowerCase())].slice(0, 6);
     setRecents(updated);
-    localStorage.setItem('studioRecentSearches', JSON.stringify(updated));
+    try { localStorage.setItem('studioRecentSearches', JSON.stringify(updated)); } catch { /* Private storage */ }
   };
 
   useEffect(() => {
@@ -168,14 +169,17 @@ export const StudioSearchPage: React.FC<StudioSearchPageProps> = ({ onClose, onM
       {searchTabs.map(tab => <button key={tab.value} aria-pressed={tab.value === type} onClick={() => setType(tab.value)}>{tab.label}</button>)}
     </div>
     {!hasQuery ? <div className="tube-suggestions">
-      {recents.length > 0 && <><h2>Recent searches</h2>{recents.map(item => <button key={item} onClick={() => commitQuery(item)}><Search size={17} />{item}</button>)}</>}
+      {recents.length > 0 && <><h2>Recent searches <button onClick={() => {
+        setRecents([]);
+        try { localStorage.removeItem('studioRecentSearches'); } catch { /* Private storage */ }
+      }}>Clear</button></h2>{recents.map(item => <button key={item} onClick={() => commitQuery(item)}><Search size={17} />{item}</button>)}</>}
       <h2>Explore</h2>{quickTags.map(item => <button key={item} onClick={() => commitQuery(item)}><Search size={17} />{item}</button>)}
     </div> : <div aria-live="polite" className="tube-list">
       {query.trim().length < 2 ? <p>Type at least two characters to search.</p>
         : loading || query !== debouncedQuery ? <p>Searching…</p>
         : results.length ? results.slice(0, inline.submitted ? 30 : 8).map(movie => (
           <button key={movie.mediaType + '-' + movie.id} className="tube-search-result" onClick={() => selectMovie(movie)}>
-            {movie.imageUrl ? <img src={movie.imageUrl} alt="" loading="lazy" /> : <Search size={17} />}
+            {movie.backdropUrl || movie.imageUrl ? <img src={imageAt(movie.backdropUrl || movie.imageUrl, 'w300')} alt="" loading="lazy" /> : <Search size={17} />}
             <span><strong>{movie.title}</strong><small>{movie.mediaType === 'tv' ? 'Series' : 'Movie'}{movie.year ? ' · ' + movie.year : ''}</small></span>
           </button>
         ))
